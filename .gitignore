@@ -1,7 +1,6 @@
 
 # Xcode Project
-**/*.xcodeproj/xcuserdata/
-**/*.xcworkspace/xcuserdata/
+xcuserdata/
 **/*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
 **/*.xcworkspace/xcshareddata/*.xccheckout
 **/*.xcworkspace/xcshareddata/*.xcscmblueprint
