@@ -1,0 +1,75 @@
+import Foundation
+
+/// JSON fixtures for Session API responses, shaped after the stage `prepare-payment`
+/// response and the ESY-9014 Klarna sequence. Hrefs use the `mock` scheme so
+/// `MockURLProtocol` serves them. No real tokens.
+enum KlarnaSessionFixtures {
+    static let baseUrl = "mock://session.invalid/"
+    static let completeUrl = "https://example.com/complete"
+    static let cancelUrl = "https://example.com/cancel"
+
+    static func url(_ rel: String) -> URL {
+        URL(string: baseUrl + rel)!
+    }
+
+    static func op(_ rel: String,
+                   method: String = "POST",
+                   next: Bool? = nil,
+                   tasks: [[String: Any]]? = nil) -> [String: Any] {
+        var operation: [String: Any] = [
+            "rel": rel,
+            "method": method,
+            "href": baseUrl + rel,
+            "contentType": "application/json"
+        ]
+        if let next { operation["next"] = next }
+        if let tasks { operation["tasks"] = tasks }
+        return operation
+    }
+
+    static func walletSdkTask(clientToken: Any?) -> [String: Any] {
+        var expects: [[String: Any]] = []
+        if let clientToken {
+            expects.append(["name": "ClientToken", "type": "string", "value": clientToken])
+        }
+        return [
+            "rel": "wallet-sdk",
+            "method": "POST",
+            "href": baseUrl + "wallet-sdk",
+            "contentType": "application/json",
+            "expects": expects
+        ]
+    }
+
+    static func redirectPayer(to url: String) -> [String: Any] {
+        [
+            "rel": "redirect-payer",
+            "method": "GET",
+            "href": url,
+            "contentType": "text/html"
+        ]
+    }
+
+    static func session(root: [[String: Any]] = [],
+                        klarnaOps: [[String: Any]] = [],
+                        problem: [String: Any]? = nil) -> [String: Any] {
+        var json: [String: Any] = [
+            "paymentSession": [
+                "culture": "sv-SE",
+                "methods": [
+                    ["paymentMethod": "Swish", "instrument": "Swish", "prefills": [], "operations": []],
+                    ["paymentMethod": "Klarna", "instrument": "Klarna", "amount": 500, "operations": klarnaOps]
+                ],
+                "urls": [
+                    "completeUrl": completeUrl,
+                    "cancelUrl": cancelUrl,
+                    "paymentUrl": "swedbankexample://payment/",
+                    "hostUrls": ["https://example.com"]
+                ]
+            ] as [String: Any],
+            "operations": root
+        ]
+        if let problem { json["problem"] = problem }
+        return json
+    }
+}

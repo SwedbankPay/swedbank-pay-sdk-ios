@@ -16,7 +16,17 @@ class MockURLProtocol: URLProtocol {
     }
     
     private static var stubs: [String: Stub] = [:]
-    
+
+    struct RecordedRequest {
+        let method: String
+        let url: String
+        /// JSON body as a dictionary, or nil when the request had no (JSON object) body
+        let body: [String: Any]?
+    }
+
+    /// Every request that reached the protocol, in order. Accessed on the main queue.
+    private(set) static var recordedRequests: [RecordedRequest] = []
+
     static func assertNoUnusedStubs() {
         for (url, stub) in stubs {
             XCTAssert(stub.used, "Unused stub \(url)")
@@ -25,6 +35,7 @@ class MockURLProtocol: URLProtocol {
     
     static func reset() {
         stubs.removeAll()
+        recordedRequests.removeAll()
     }
     
     static func stub(url: URL, handler: @escaping (URLRequest) -> MockURLResult) {
@@ -36,11 +47,11 @@ class MockURLProtocol: URLProtocol {
         stub(url: url) { _ in MockURLResult(error: error) }
     }
     
-    static func stubJson(url: URL, json: Any, contentType: String = "application/json") {
+    static func stubJson(url: URL, json: Any, contentType: String = "application/json", statusCode: Int = 200) {
         stub(url: url, handler: { _ -> MockURLResult in
             let data = try! JSONSerialization.data(withJSONObject: json)
             let headers = ["Content-Type": contentType]
-            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!
+            let response = HTTPURLResponse(url: url, statusCode: statusCode, httpVersion: "HTTP/1.1", headerFields: headers)!
             return MockURLResult(response: response, data: data)
         })
     }
@@ -54,12 +65,37 @@ class MockURLProtocol: URLProtocol {
     }
         
     override func startLoading() {
+        let request = self.request
         DispatchQueue.main.async {
+            MockURLProtocol.recordedRequests.append(RecordedRequest(
+                method: request.httpMethod ?? "GET",
+                url: request.url?.absoluteString ?? "",
+                body: MockURLProtocol.jsonBody(of: request)
+            ))
             let result = self.getResult() ?? .missingStub
             self.reportResult(result)
         }
     }
     override func stopLoading() {}
+
+    /// URLSession moves `httpBody` into `httpBodyStream` before it reaches a URLProtocol, so read either.
+    private static func jsonBody(of request: URLRequest) -> [String: Any]? {
+        var data = request.httpBody
+        if data == nil, let stream = request.httpBodyStream {
+            stream.open()
+            defer { stream.close() }
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            var collected = Data()
+            while stream.hasBytesAvailable {
+                let read = stream.read(&buffer, maxLength: buffer.count)
+                if read <= 0 { break }
+                collected.append(buffer, count: read)
+            }
+            data = collected.isEmpty ? nil : collected
+        }
+        guard let data = data else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
     
     private func getResult() -> MockURLResult? {
         let request = self.request

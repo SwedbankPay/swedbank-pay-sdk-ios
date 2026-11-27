@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0426D8CED866E9B983295E8E /* KlarnaSessionFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFF3F3AE6A6CF87542260C04 /* KlarnaSessionFixtures.swift */; };
+		36288345A7F427C8A553DC63 /* MockPaymentSessionDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE55B43CC5E885F0ED493278 /* MockPaymentSessionDelegate.swift */; };
 		4517A24A2C10467A000BB7A8 /* CustomDateDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4517A2492C10467A000BB7A8 /* CustomDateDecoder.swift */; };
 		4517A24B2C104702000BB7A8 /* CustomDateDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4517A2492C10467A000BB7A8 /* CustomDateDecoder.swift */; };
 		4517A24D2C1324AC000BB7A8 /* SCAWebViewService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4517A24C2C1324AC000BB7A8 /* SCAWebViewService.swift */; };
@@ -31,8 +33,8 @@
 		45C100912BF247F300AA3523 /* SwedbankPayAPIError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1008B2BF247F300AA3523 /* SwedbankPayAPIError.swift */; };
 		45C100922BF247F300AA3523 /* OperationOutputModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1008D2BF247F300AA3523 /* OperationOutputModel.swift */; };
 		45C100932BF247F300AA3523 /* OperationOutputModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1008D2BF247F300AA3523 /* OperationOutputModel.swift */; };
-		45C100942BF247F300AA3523 /* SwedbankPayAPIEnpointRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1008E2BF247F300AA3523 /* SwedbankPayAPIEnpointRouter.swift */; };
-		45C100952BF247F300AA3523 /* SwedbankPayAPIEnpointRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1008E2BF247F300AA3523 /* SwedbankPayAPIEnpointRouter.swift */; };
+		45C100942BF247F300AA3523 /* SwedbankPayAPIEndpointRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1008E2BF247F300AA3523 /* SwedbankPayAPIEndpointRouter.swift */; };
+		45C100952BF247F300AA3523 /* SwedbankPayAPIEndpointRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1008E2BF247F300AA3523 /* SwedbankPayAPIEndpointRouter.swift */; };
 		45C100962BF247F300AA3523 /* SwedbankPayAPIConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1008F2BF247F300AA3523 /* SwedbankPayAPIConstants.swift */; };
 		45C100972BF247F300AA3523 /* SwedbankPayAPIConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1008F2BF247F300AA3523 /* SwedbankPayAPIConstants.swift */; };
 		45C1009D2BF2583D00AA3523 /* PaymentSessionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C1009B2BF2583D00AA3523 /* PaymentSessionModel.swift */; };
@@ -45,8 +47,6 @@
 		45C100A62BF2597B00AA3523 /* PaymentOutputModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C100A42BF2597B00AA3523 /* PaymentOutputModel.swift */; };
 		45C100A82BF2598D00AA3523 /* ProblemDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C100A72BF2598D00AA3523 /* ProblemDetails.swift */; };
 		45C100A92BF2598D00AA3523 /* ProblemDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C100A72BF2598D00AA3523 /* ProblemDetails.swift */; };
-		45C100AD2BF2622E00AA3523 /* NetworkStatusProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C100AB2BF2622E00AA3523 /* NetworkStatusProvider.swift */; };
-		45C100AE2BF2622E00AA3523 /* NetworkStatusProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C100AB2BF2622E00AA3523 /* NetworkStatusProvider.swift */; };
 		45C100AF2BF2622E00AA3523 /* TimeZone+OffsetFromGMT.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C100AC2BF2622E00AA3523 /* TimeZone+OffsetFromGMT.swift */; };
 		45C100B02BF2622E00AA3523 /* TimeZone+OffsetFromGMT.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C100AC2BF2622E00AA3523 /* TimeZone+OffsetFromGMT.swift */; };
 		45C100B32BF34EED00AA3523 /* PaymentAttemptInstrument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C100B22BF34EED00AA3523 /* PaymentAttemptInstrument.swift */; };
@@ -69,6 +69,8 @@
 		63F5D69F26F0B23600C1F207 /* ConfigurationAsync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63F5D69E26F0B23600C1F207 /* ConfigurationAsync.swift */; };
 		63F5D6A126F0C2A100C1F207 /* AsyncViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63F5D6A026F0C2A100C1F207 /* AsyncViewModelTests.swift */; };
 		63F5D6A326F0C96F00C1F207 /* AsyncTestConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63F5D6A226F0C96F00C1F207 /* AsyncTestConfiguration.swift */; };
+		75367F9CC5E44DD72C43D3F9 /* PaymentSessionSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF8A9ABA3CD74922240D532D /* PaymentSessionSmokeTests.swift */; };
+		8F63229F573154F9A208D0F5 /* PaymentSessionTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D76171A0AB51AACBD4EFB41 /* PaymentSessionTestCase.swift */; };
 		A504895123C8A2FD00201DEC /* SwedbankPayWebContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A504895023C8A2FD00201DEC /* SwedbankPayWebContent.swift */; };
 		A515A6E626C4057C001E7F30 /* MerchantBackendRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A59AEEAE2539D46700255A3A /* MerchantBackendRequest.swift */; };
 		A515A6E726C4057C001E7F30 /* Link.swift in Sources */ = {isa = PBXBuildFile; fileRef = A502C37925430D90004FBFCB /* Link.swift */; };
@@ -306,14 +308,13 @@
 		45B4495C2C05F46200A1F46D /* Beacon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Beacon.swift; sourceTree = "<group>"; };
 		45C1008B2BF247F300AA3523 /* SwedbankPayAPIError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SwedbankPayAPIError.swift; sourceTree = "<group>"; };
 		45C1008D2BF247F300AA3523 /* OperationOutputModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OperationOutputModel.swift; sourceTree = "<group>"; };
-		45C1008E2BF247F300AA3523 /* SwedbankPayAPIEnpointRouter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SwedbankPayAPIEnpointRouter.swift; sourceTree = "<group>"; };
+		45C1008E2BF247F300AA3523 /* SwedbankPayAPIEndpointRouter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SwedbankPayAPIEndpointRouter.swift; sourceTree = "<group>"; };
 		45C1008F2BF247F300AA3523 /* SwedbankPayAPIConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SwedbankPayAPIConstants.swift; sourceTree = "<group>"; };
 		45C1009B2BF2583D00AA3523 /* PaymentSessionModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaymentSessionModel.swift; sourceTree = "<group>"; };
 		45C1009C2BF2583D00AA3523 /* MethodBaseModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MethodBaseModel.swift; sourceTree = "<group>"; };
 		45C100A12BF2584E00AA3523 /* IntegrationTask.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IntegrationTask.swift; sourceTree = "<group>"; };
 		45C100A42BF2597B00AA3523 /* PaymentOutputModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaymentOutputModel.swift; sourceTree = "<group>"; };
 		45C100A72BF2598D00AA3523 /* ProblemDetails.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProblemDetails.swift; sourceTree = "<group>"; };
-		45C100AB2BF2622E00AA3523 /* NetworkStatusProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkStatusProvider.swift; sourceTree = "<group>"; };
 		45C100AC2BF2622E00AA3523 /* TimeZone+OffsetFromGMT.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "TimeZone+OffsetFromGMT.swift"; sourceTree = "<group>"; };
 		45C100B22BF34EED00AA3523 /* PaymentAttemptInstrument.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaymentAttemptInstrument.swift; sourceTree = "<group>"; };
 		45FE72A82C2EE74C00ECACB6 /* SwedbankPayConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwedbankPayConfiguration.swift; sourceTree = "<group>"; };
@@ -335,6 +336,7 @@
 		63F5D69E26F0B23600C1F207 /* ConfigurationAsync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationAsync.swift; sourceTree = "<group>"; };
 		63F5D6A026F0C2A100C1F207 /* AsyncViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncViewModelTests.swift; sourceTree = "<group>"; };
 		63F5D6A226F0C96F00C1F207 /* AsyncTestConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncTestConfiguration.swift; sourceTree = "<group>"; };
+		7D76171A0AB51AACBD4EFB41 /* PaymentSessionTestCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentSessionTestCase.swift; sourceTree = "<group>"; };
 		A502C37625430D90004FBFCB /* PaymentOrdersLink.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaymentOrdersLink.swift; sourceTree = "<group>"; };
 		A502C37825430D90004FBFCB /* RootLink.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootLink.swift; sourceTree = "<group>"; };
 		A502C37925430D90004FBFCB /* Link.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Link.swift; sourceTree = "<group>"; };
@@ -411,6 +413,7 @@
 		A5DC2CA9251A2DFA0037C7DA /* ViewPaymentOrderInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewPaymentOrderInfo.swift; sourceTree = "<group>"; };
 		A5F3416823FD9293005D65BA /* PaymentOrder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaymentOrder.swift; sourceTree = "<group>"; };
 		A5F7FE05258B9ECD008AA2F7 /* EmptyJsonResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyJsonResponse.swift; sourceTree = "<group>"; };
+		AFF3F3AE6A6CF87542260C04 /* KlarnaSessionFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaSessionFixtures.swift; sourceTree = "<group>"; };
 		C50CF68C237AA3B0003F79DF /* TypeAliases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypeAliases.swift; sourceTree = "<group>"; };
 		C50CF696237AA8ED003F79DF /* Configuration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Configuration.swift; sourceTree = "<group>"; };
 		C50CF698237AAC73003F79DF /* WhitelistedDomain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhitelistedDomain.swift; sourceTree = "<group>"; };
@@ -438,6 +441,8 @@
 		D581EFDE27A92A56001B85A7 /* VersionOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionOptions.swift; sourceTree = "<group>"; };
 		D5993445291947EB004AB761 /* MockWebViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockWebViewController.swift; sourceTree = "<group>"; };
 		D5AE5D9F27E0D4DA00BE5468 /* ExpandResource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpandResource.swift; sourceTree = "<group>"; };
+		DF8A9ABA3CD74922240D532D /* PaymentSessionSmokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentSessionSmokeTests.swift; sourceTree = "<group>"; };
+		EE55B43CC5E885F0ED493278 /* MockPaymentSessionDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MockPaymentSessionDelegate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -519,7 +524,7 @@
 				45C100AA2BF2622E00AA3523 /* Helpers */,
 				45C1008C2BF247F300AA3523 /* Models */,
 				45C1008B2BF247F300AA3523 /* SwedbankPayAPIError.swift */,
-				45C1008E2BF247F300AA3523 /* SwedbankPayAPIEnpointRouter.swift */,
+				45C1008E2BF247F300AA3523 /* SwedbankPayAPIEndpointRouter.swift */,
 				45C1008F2BF247F300AA3523 /* SwedbankPayAPIConstants.swift */,
 			);
 			path = Api;
@@ -542,7 +547,6 @@
 		45C100AA2BF2622E00AA3523 /* Helpers */ = {
 			isa = PBXGroup;
 			children = (
-				45C100AB2BF2622E00AA3523 /* NetworkStatusProvider.swift */,
 				45C100AC2BF2622E00AA3523 /* TimeZone+OffsetFromGMT.swift */,
 				4517A2492C10467A000BB7A8 /* CustomDateDecoder.swift */,
 			);
@@ -660,7 +664,7 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		A57669FD2472BB37002651A6 /* .github/workflows */ = {
+		A57669FD2472BB37002651A6 /* workflows */ = {
 			isa = PBXGroup;
 			children = (
 				A57669FE2472BCBF002651A6 /* pod_push_release.yml */,
@@ -761,7 +765,7 @@
 		C55262EF23706467005E97DC = {
 			isa = PBXGroup;
 			children = (
-				A57669FD2472BB37002651A6 /* .github/workflows */,
+				A57669FD2472BB37002651A6 /* workflows */,
 				C585AF21237066DC006C2E16 /* LICENSE */,
 				A569C74D26D3E11B00B2237C /* Package.swift */,
 				C585AF22237066DC006C2E16 /* README.md */,
@@ -818,6 +822,7 @@
 				63EECFF72710742C00C37B69 /* ViewModelStateCodingTests.swift */,
 				63CB660C27171C2D00100683 /* ViewModelCodingTests.swift */,
 				63CB66102719982800100683 /* ViewControllerRestorationTests.swift */,
+				DBA4FD8920B3C876170BCB38 /* PaymentSession */,
 			);
 			path = SwedbankPaySDKTests;
 			sourceTree = "<group>";
@@ -840,6 +845,18 @@
 				A52E0ACA24BCAA6D00770286 /* GoodWebViewRedirects.swift */,
 			);
 			path = Classes;
+			sourceTree = "<group>";
+		};
+		DBA4FD8920B3C876170BCB38 /* PaymentSession */ = {
+			isa = PBXGroup;
+			children = (
+				AFF3F3AE6A6CF87542260C04 /* KlarnaSessionFixtures.swift */,
+				EE55B43CC5E885F0ED493278 /* MockPaymentSessionDelegate.swift */,
+				7D76171A0AB51AACBD4EFB41 /* PaymentSessionTestCase.swift */,
+				DF8A9ABA3CD74922240D532D /* PaymentSessionSmokeTests.swift */,
+			);
+			name = PaymentSession;
+			path = PaymentSession;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -943,8 +960,6 @@
 			dependencies = (
 			);
 			name = SwedbankPaySDK;
-			packageProductDependencies = (
-			);
 			productName = SwedbankPaySDK;
 			productReference = C55262F923706467005E97DC /* SwedbankPaySDK.framework */;
 			productType = "com.apple.product-type.framework";
@@ -1183,7 +1198,7 @@
 				C585AF2F237066EE006C2E16 /* SwedbankPaySDKController.swift in Sources */,
 				455849322C945BAD0062A315 /* SwedbankPaymentNetwork.swift in Sources */,
 				45B4495B2C05F34F00A1F46D /* BeaconType.swift in Sources */,
-				45C100942BF247F300AA3523 /* SwedbankPayAPIEnpointRouter.swift in Sources */,
+				45C100942BF247F300AA3523 /* SwedbankPayAPIEndpointRouter.swift in Sources */,
 				D50C9B4D27E36EBB00FCE33D /* VersionReporter.swift in Sources */,
 				45C100902BF247F300AA3523 /* SwedbankPayAPIError.swift in Sources */,
 				63F5D69F26F0B23600C1F207 /* ConfigurationAsync.swift in Sources */,
@@ -1213,7 +1228,6 @@
 				D50CA69B27D23EE000FC6007 /* Operation.swift in Sources */,
 				4517A24D2C1324AC000BB7A8 /* SCAWebViewService.swift in Sources */,
 				C50CF699237AAC73003F79DF /* WhitelistedDomain.swift in Sources */,
-				45C100AD2BF2622E00AA3523 /* NetworkStatusProvider.swift in Sources */,
 				A5C3D01E23A23BC900B45085 /* SwedbankPayWebViewController.swift in Sources */,
 				A5808B05261C942A00FF7EC1 /* SwedbankPayWebViewControllerBase.swift in Sources */,
 				456900812BFB9AA5009475A5 /* PaymentSessionProblem.swift in Sources */,
@@ -1254,6 +1268,10 @@
 				63F5D6A126F0C2A100C1F207 /* AsyncViewModelTests.swift in Sources */,
 				6367D3EB26F340F700F89F62 /* TestConfiguration.swift in Sources */,
 				A5535E7424754AFC00BFD586 /* MockURLProtocol.swift in Sources */,
+				0426D8CED866E9B983295E8E /* KlarnaSessionFixtures.swift in Sources */,
+				36288345A7F427C8A553DC63 /* MockPaymentSessionDelegate.swift in Sources */,
+				8F63229F573154F9A208D0F5 /* PaymentSessionTestCase.swift in Sources */,
+				75367F9CC5E44DD72C43D3F9 /* PaymentSessionSmokeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1261,7 +1279,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				45C100952BF247F300AA3523 /* SwedbankPayAPIEnpointRouter.swift in Sources */,
+				45C100952BF247F300AA3523 /* SwedbankPayAPIEndpointRouter.swift in Sources */,
 				D511EC9B2975599D0059AB05 /* Preconditions.swift in Sources */,
 				D511EC9C2975599D0059AB05 /* PinPublicKeys.swift in Sources */,
 				D511EC9D2975599D0059AB05 /* PaymentOrderExtensions.swift in Sources */,
@@ -1286,7 +1304,6 @@
 				D511ECA92975599D0059AB05 /* PayerOwnedPaymentTokens.swift in Sources */,
 				D511ECAA2975599D0059AB05 /* PaymentTokenInfo.swift in Sources */,
 				D511ECAB2975599D0059AB05 /* EmptyJsonResponse.swift in Sources */,
-				45C100AE2BF2622E00AA3523 /* NetworkStatusProvider.swift in Sources */,
 				45C100A92BF2598D00AA3523 /* ProblemDetails.swift in Sources */,
 				D511ECAC2975599D0059AB05 /* AbortPaymentOperation.swift in Sources */,
 				D511ECAD2975599D0059AB05 /* MerchantBackendConfiguration.swift in Sources */,
