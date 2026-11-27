@@ -72,7 +72,8 @@ struct SwedbankPayAPIEndpointRouter: EndpointRouterProtocol {
                 return ["culture": culture,
                         "client": client(withScreenInformation: true, withClientType: true)
                 ]
-            case .newCreditCard:
+            case .newCreditCard,
+                 .klarna: // Klarna never uses start-payment-attempt (ESY-9014)
                 return nil
             }
         case .preparePayment:

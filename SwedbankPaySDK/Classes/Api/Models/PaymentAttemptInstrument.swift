@@ -19,6 +19,7 @@ extension SwedbankPaySDK {
         case swish(msisdn: String?)
         case creditCard(prefill: CreditCardMethodPrefillModel)
         case applePay(merchantIdentifier: String)
+        case klarna
         case newCreditCard(enabledPaymentDetailsConsentCheckbox: Bool)
 
         var paymentMethod: String {
@@ -30,6 +31,8 @@ extension SwedbankPaySDK {
                 return "CreditCard"
             case .applePay:
                 return "ApplePay"
+            case .klarna:
+                return "Klarna"
             }
         }
         
@@ -37,7 +40,7 @@ extension SwedbankPaySDK {
             switch self {
             case .newCreditCard:
                 return true
-            case .swish, .applePay, .creditCard:
+            case .swish, .applePay, .creditCard, .klarna:
                 return false
             }
         }

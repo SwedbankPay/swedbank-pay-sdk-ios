@@ -19,6 +19,7 @@ enum MethodBaseModel: Codable, Equatable, Hashable {
     case swish(prefills: [SwedbankPaySDK.SwishMethodPrefillModel]?, operations: [OperationOutputModel]?)
     case creditCard(prefills: [SwedbankPaySDK.CreditCardMethodPrefillModel]?, operations: [OperationOutputModel]?, cardBrands: [String]?)
     case applePay(operations: [OperationOutputModel]?, cardBrands: [String]?, merchantCapabilities: [String]?)
+    case klarna(operations: [OperationOutputModel]?)
     case webBased(paymentMethod: String)
 
     private enum CodingKeys: String, CodingKey {
@@ -47,6 +48,10 @@ enum MethodBaseModel: Codable, Equatable, Hashable {
                 cardBrands: try? container.decode([String]?.self, forKey: CodingKeys.cardBrands),
                 merchantCapabilities: try? container.decode([String]?.self, forKey: CodingKeys.merchantCapabilities)
             )
+        case "Klarna":
+            self = .klarna(
+                operations: try? container.decode([OperationOutputModel]?.self, forKey: CodingKeys.operations)
+            )
         default:
             self = .webBased(paymentMethod: paymentMethod)
         }
@@ -66,6 +71,8 @@ enum MethodBaseModel: Codable, Equatable, Hashable {
             try container.encode(operations)
             try container.encode(cardBrands)
             try container.encode(merchantCapabilities)
+        case .klarna(let operations):
+            try container.encode(operations)
         case .webBased(let paymentMethod):
             try container.encode(paymentMethod)
         }
@@ -79,6 +86,8 @@ enum MethodBaseModel: Codable, Equatable, Hashable {
             return "CreditCard"
         case .applePay:
             return "ApplePay"
+        case .klarna:
+            return "Klarna"
         case .webBased(let paymentMethod):
             return paymentMethod
         }
@@ -91,6 +100,8 @@ enum MethodBaseModel: Codable, Equatable, Hashable {
         case .creditCard(_, let opertations, _):
             return opertations
         case .applePay(let operations, _, _):
+            return operations
+        case .klarna(let operations):
             return operations
         case .webBased:
             return nil
@@ -116,6 +127,9 @@ extension SwedbankPaySDK {
 
         case applePay(canMakePayments: Bool, canMakePaymentsUsingNetworksAndCapabilities: Bool)
 
+        /// Klarna native payment
+        case klarna
+
         case webBased(paymentMethod: String)
 
         public var paymentMethod: String {
@@ -126,6 +140,8 @@ extension SwedbankPaySDK {
                 return "CreditCard"
             case .applePay:
                 return "ApplePay"
+            case .klarna:
+                return "Klarna"
             case .webBased(let paymentMethod):
                 return paymentMethod
             }

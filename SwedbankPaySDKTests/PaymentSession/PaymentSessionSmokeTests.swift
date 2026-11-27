@@ -4,10 +4,11 @@ import XCTest
 final class PaymentSessionSmokeTests: PaymentSessionTestCase {
     typealias F = KlarnaSessionFixtures
 
-    func testFetchReportsKlarnaAsWebBasedToday() {
+    func testFetchReportsKlarnaAsNativeInstrument() {
         startSession(F.session(klarnaOps: [F.op("expand-method")]))
 
-        XCTAssertTrue(delegate.fetchedInstruments?.contains(.webBased(paymentMethod: "Klarna")) == true,
-                      "instruments: \(String(describing: delegate.fetchedInstruments))")
+        let instruments = delegate.fetchedInstruments ?? []
+        XCTAssertTrue(instruments.contains(.klarna), "instruments: \(instruments)")
+        XCTAssertFalse(instruments.contains(.webBased(paymentMethod: "Klarna")), "instruments: \(instruments)")
     }
 }

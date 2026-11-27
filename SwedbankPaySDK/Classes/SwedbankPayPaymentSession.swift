@@ -191,7 +191,7 @@ public extension SwedbankPaySDK {
                                                                           "cardNumber": prefill.maskedPan,
                                                                           "cardExpiryMonth": prefill.expiryMonth,
                                                                           "cardExpiryYear": prefill.expiryYear]))
-            case .applePay:
+            case .applePay, .klarna:
                 BeaconService.shared.log(type: .sdkMethodInvoked(name: "makePaymentAttempt",
                                                                  succeeded: true,
                                                                  values: ["instrument": instrument.paymentMethod]))
@@ -738,6 +738,8 @@ public extension SwedbankPaySDK {
                             }
                             return AvailableInstrument.applePay(canMakePayments: PKPaymentAuthorizationController.canMakePayments(),
                                                                 canMakePaymentsUsingNetworksAndCapabilities: PKPaymentAuthorizationController.canMakePayments(usingNetworks: networks ?? [], capabilities: capabilities?.pkMerchantCapabilities() ?? []))
+                        case .klarna:
+                            return AvailableInstrument.klarna
                         case .webBased(let paymentMethod):
                             return AvailableInstrument.webBased(paymentMethod: paymentMethod)
                         }

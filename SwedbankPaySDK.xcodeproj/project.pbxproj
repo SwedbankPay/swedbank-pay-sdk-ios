@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0426D8CED866E9B983295E8E /* KlarnaSessionFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFF3F3AE6A6CF87542260C04 /* KlarnaSessionFixtures.swift */; };
 		36288345A7F427C8A553DC63 /* MockPaymentSessionDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE55B43CC5E885F0ED493278 /* MockPaymentSessionDelegate.swift */; };
+		43EB43F205953380DB9F52D4 /* KlarnaModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894FA4505D20BC3937D453DF /* KlarnaModelTests.swift */; };
 		4517A24A2C10467A000BB7A8 /* CustomDateDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4517A2492C10467A000BB7A8 /* CustomDateDecoder.swift */; };
 		4517A24B2C104702000BB7A8 /* CustomDateDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4517A2492C10467A000BB7A8 /* CustomDateDecoder.swift */; };
 		4517A24D2C1324AC000BB7A8 /* SCAWebViewService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4517A24C2C1324AC000BB7A8 /* SCAWebViewService.swift */; };
@@ -337,6 +338,7 @@
 		63F5D6A026F0C2A100C1F207 /* AsyncViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncViewModelTests.swift; sourceTree = "<group>"; };
 		63F5D6A226F0C96F00C1F207 /* AsyncTestConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncTestConfiguration.swift; sourceTree = "<group>"; };
 		7D76171A0AB51AACBD4EFB41 /* PaymentSessionTestCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentSessionTestCase.swift; sourceTree = "<group>"; };
+		894FA4505D20BC3937D453DF /* KlarnaModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaModelTests.swift; sourceTree = "<group>"; };
 		A502C37625430D90004FBFCB /* PaymentOrdersLink.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaymentOrdersLink.swift; sourceTree = "<group>"; };
 		A502C37825430D90004FBFCB /* RootLink.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootLink.swift; sourceTree = "<group>"; };
 		A502C37925430D90004FBFCB /* Link.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Link.swift; sourceTree = "<group>"; };
@@ -854,6 +856,7 @@
 				EE55B43CC5E885F0ED493278 /* MockPaymentSessionDelegate.swift */,
 				7D76171A0AB51AACBD4EFB41 /* PaymentSessionTestCase.swift */,
 				DF8A9ABA3CD74922240D532D /* PaymentSessionSmokeTests.swift */,
+				894FA4505D20BC3937D453DF /* KlarnaModelTests.swift */,
 			);
 			name = PaymentSession;
 			path = PaymentSession;
@@ -1272,6 +1275,7 @@
 				36288345A7F427C8A553DC63 /* MockPaymentSessionDelegate.swift in Sources */,
 				8F63229F573154F9A208D0F5 /* PaymentSessionTestCase.swift in Sources */,
 				75367F9CC5E44DD72C43D3F9 /* PaymentSessionSmokeTests.swift in Sources */,
+				43EB43F205953380DB9F52D4 /* KlarnaModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
