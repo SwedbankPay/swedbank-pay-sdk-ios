@@ -53,6 +53,26 @@ class PaymentSessionTestCase: XCTestCase {
         MockURLProtocol.stubJson(url: KlarnaSessionFixtures.url(rel), json: json, statusCode: statusCode)
     }
 
+    /// Stubs `rel`'s URL to answer successive requests with successive (statusCode, json)
+    /// responses; the last one repeats.
+    func stubSequence(_ rel: String, _ responses: [(Int, [String: Any])]) {
+        let url = KlarnaSessionFixtures.url(rel)
+        var index = 0
+        MockURLProtocol.stub(url: url) { _ in
+            let (statusCode, json) = responses[min(index, responses.count - 1)]
+            index += 1
+            let data = try! JSONSerialization.data(withJSONObject: json)
+            let response = HTTPURLResponse(url: url, statusCode: statusCode, httpVersion: "HTTP/1.1",
+                                           headerFields: ["Content-Type": "application/json"])!
+            return MockURLResult(response: response, data: data)
+        }
+    }
+
+    /// "GET session" / "POST <rel>" for this test's requests, in order.
+    func requestLog() -> [String] {
+        requests().map { "\($0.method) \(URL(string: $0.url)?.lastPathComponent ?? "")" }
+    }
+
     /// Stubs the session GET with `json`, starts the session and waits for `paymentSessionFetched`.
     func startSession(_ json: [String: Any], file: StaticString = #filePath, line: UInt = #line) {
         stub("session", json)

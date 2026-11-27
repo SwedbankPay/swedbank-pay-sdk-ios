@@ -105,6 +105,11 @@ public extension SwedbankPaySDK {
         private var klarnaAttempt: KlarnaAttemptState? = nil
         private var klarnaAuthorization: KlarnaAuthorizing? = nil
         private var klarnaAccomplishAuthentication: OperationOutputModel? = nil
+        /// Klarna steps followed in this attempt, steps followed a second time, and the step whose
+        /// last request had an uncertain result (it may be followed once more if re-advertised).
+        private var klarnaFollowedRels: Set<OperationRel> = []
+        private var klarnaRefollowedRels: Set<OperationRel> = []
+        private var klarnaUncertainRel: OperationRel? = nil
 
         private var webViewService = SCAWebViewService()
         private lazy var webViewController = SwedbankPaySCAWebViewController()
@@ -337,10 +342,17 @@ public extension SwedbankPaySDK {
                                                              values: nil))
         }
 
+        /// Whether a request may be retried automatically by the router on server errors.
+        /// Recovery attempts and Klarna operations are never replayed automatically (ESY-9014: an
+        /// uncertain result is resolved by re-fetching the session instead).
+        static func automaticRetry(for router: EndpointRouter?, isRecovery: Bool) -> Bool {
+            return !isRecovery && router?.isKlarnaOperation != true
+        }
+
         private func makeRequest(router: EndpointRouter?, originalRouter: EndpointRouter? = nil, operation: OperationOutputModel, originalOperation: OperationOutputModel? = nil) {
             // Only attempt to automatically retry this request if no originalOperation is provided (meaning it's not a recovery attempt)
             SwedbankPayAPIEndpointRouter(endpoint: Endpoint(router: router, href: operation.href, method: operation.method),
-                                         sessionStartTimestamp: Date()).makeRequest(automaticRetry: (originalOperation == nil && originalRouter == nil)) { result in
+                                         sessionStartTimestamp: Date()).makeRequest(automaticRetry: Self.automaticRetry(for: router, isRecovery: originalOperation != nil || originalRouter != nil)) { result in
                 switch result {
                 case .success(let success):
                     if let paymentOutputModel = success {
@@ -399,21 +411,30 @@ public extension SwedbankPaySDK {
             case let (SwedbankPayAPIError.operationNotAllowed, sessionURL?) where operation.rel != .getPayment,
                 let (SwedbankPayAPIError.genericOperationError, sessionURL?) where operation.rel != .getPayment:
                 // If we're getting a 409 server error where Session API can't find or won't allow the operation, and it's not a result of a getPayment call, attempt a single getPayment call to recover
-                let getPaymentOperation = OperationOutputModel(rel: .getPayment,
-                                                               href: sessionURL.absoluteString,
-                                                               method: "GET",
-                                                               next: nil,
-                                                               tasks: nil,
-                                                               expects: nil)
-
-                self.makeRequest(router: .getPayment, originalRouter: router, operation: getPaymentOperation, originalOperation: operation) // Provide the original operation here, to indicate to the call to not automatically retry
+                makeRecoveryRequest(sessionURL: sessionURL, router: router, operation: operation)
                 
                 // Do not return a problem, recovery attempt was started instead
                 problem = nil
+            case let (_, sessionURL?) where router?.isKlarnaOperation == true
+                                         && originalOperation == nil
+                                         && !(operation.rel.map { klarnaRefollowedRels.contains($0) } ?? false):
+                // Uncertain result on a Klarna step: never replay it blindly, re-fetch the session and let the
+                // fresh state decide (the step is followed once more only if it's re-advertised)
+                klarnaUncertainRel = operation.rel
+                makeRecoveryRequest(sessionURL: sessionURL, router: router, operation: operation)
+
+                problem = nil
             default:
-                problem = SwedbankPaySDK.PaymentSessionProblem.paymentSessionAPIRequestFailed(error: error, retry: {
-                    self.makeRequest(router: originalRouter ?? router, operation: originalOperation ?? operation) // If this was a recovery attempt (originalRouter and originalOperation is set), the retry block should initiate the original outer and operation instead of the recovery getPayment call
-                })
+                if (originalRouter ?? router)?.isKlarnaOperation == true, let sessionURL = initialSessionURL {
+                    // Retrying a Klarna step re-fetches the session instead of replaying the request
+                    problem = SwedbankPaySDK.PaymentSessionProblem.paymentSessionAPIRequestFailed(error: error, retry: {
+                        self.makeRequest(router: .getPayment, operation: self.sessionOperation(for: sessionURL))
+                    })
+                } else {
+                    problem = SwedbankPaySDK.PaymentSessionProblem.paymentSessionAPIRequestFailed(error: error, retry: {
+                        self.makeRequest(router: originalRouter ?? router, operation: originalOperation ?? operation) // If this was a recovery attempt (originalRouter and originalOperation is set), the retry block should initiate the original outer and operation instead of the recovery getPayment call
+                    })
+                }
             }
             return problem
         }
@@ -455,6 +476,21 @@ public extension SwedbankPaySDK {
                     }
                 }
             }
+        }
+
+        private func sessionOperation(for sessionURL: URL) -> OperationOutputModel {
+            return OperationOutputModel(rel: .getPayment,
+                                        href: sessionURL.absoluteString,
+                                        method: "GET",
+                                        next: nil,
+                                        tasks: nil,
+                                        expects: nil)
+        }
+
+        /// Re-fetches the session once after a failed operation. Providing the original operation marks the call as a recovery,
+        /// so it is not retried automatically and a retry from the resulting problem targets the original operation.
+        private func makeRecoveryRequest(sessionURL: URL, router: EndpointRouter?, operation: OperationOutputModel) {
+            makeRequest(router: .getPayment, originalRouter: router, operation: sessionOperation(for: sessionURL), originalOperation: operation)
         }
 
         private func makeApplePayAuthorization(attemptPayloadOperation: OperationOutputModel, failPaymentAttemptOperation: OperationOutputModel, task: IntegrationTask) {
@@ -533,15 +569,17 @@ public extension SwedbankPaySDK {
                 
                 makeApplePayAuthorization(attemptPayloadOperation: attemptPayload, failPaymentAttemptOperation: failPayment, task: walletSdk)
             } else if klarnaAttempt == .started || klarnaAttempt == .expanded,
-                      let createAssessment = operations.firstOperation(withRel: .createAssessment) {
+                      let createAssessment = operations.firstOperation(withRel: .createAssessment),
+                      mayFollowKlarnaStep(.createAssessment) {
                 // Klarna attempt: follow the advertised create-assessment (bodyless, ESY-9014)
 
-                makeRequest(router: .createAssessment, operation: createAssessment)
+                followKlarnaStep(router: .createAssessment, operation: createAssessment)
             } else if klarnaAttempt == .started || klarnaAttempt == .expanded,
-                      let prepareAuthentication = operations.firstOperation(withRel: .prepareAuthentication) {
+                      let prepareAuthentication = operations.firstOperation(withRel: .prepareAuthentication),
+                      mayFollowKlarnaStep(.prepareAuthentication) {
                 // Klarna attempt: follow the advertised prepare-authentication (bodyless)
 
-                makeRequest(router: .prepareAuthentication, operation: prepareAuthentication)
+                followKlarnaStep(router: .prepareAuthentication, operation: prepareAuthentication)
             } else if klarnaAttempt == .started || klarnaAttempt == .expanded,
                       let accomplishAuthentication = operations.firstOperation(withRel: .accomplishAuthentication),
                       let walletSdk = accomplishAuthentication.firstTask(withRel: .walletSdk),
@@ -557,10 +595,19 @@ public extension SwedbankPaySDK {
 
                 failKlarnaAttempt(problemType: .technicalError, errorCode: "KlarnaInvalidClientToken")
             } else if klarnaAttempt == .taskCompleted,
-                      let createAuthorization = operations.firstOperation(withRel: .createAuthorization) {
+                      let accomplishAuthentication = operations.firstOperation(withRel: .accomplishAuthentication),
+                      klarnaUncertainRel == .accomplishAuthentication,
+                      mayFollowKlarnaStep(.accomplishAuthentication) {
+                // Klarna attempt: the parent accomplish-authentication had an uncertain result and a fresh
+                // session re-advertises it, so the server didn't take it; follow it once more
+
+                followKlarnaStep(router: .accomplishAuthentication, operation: accomplishAuthentication)
+            } else if klarnaAttempt == .taskCompleted,
+                      let createAuthorization = operations.firstOperation(withRel: .createAuthorization),
+                      mayFollowKlarnaStep(.createAuthorization) {
                 // Klarna attempt approved and accomplished: follow the advertised create-authorization (bodyless)
 
-                makeRequest(router: .createAuthorization, operation: createAuthorization)
+                followKlarnaStep(router: .createAuthorization, operation: createAuthorization)
             } else if let instrument = self.instrument,
                       (paymentOutputModel.paymentSession.instrumentModePaymentMethod != nil && paymentOutputModel.paymentSession.instrumentModePaymentMethod != instrument.paymentMethod)
                         || !paymentOutputModel.paymentSession.allPaymentMethods.contains(where: {$0 == instrument.paymentMethod}),
@@ -751,7 +798,7 @@ public extension SwedbankPaySDK {
                 
                 return state
             } else if let instrument = self.instrument,
-                      instrument != .klarna || klarnaAttempt == .started, // Klarna expands once per attempt
+                      instrument != .klarna || mayFollowKlarnaStep(.expandMethod), // Klarna expands once per attempt
                       let operation = paymentOutputModel.paymentSession.methods?
                 .firstMethod(withName: instrument.paymentMethod)?.operations?
                 .first(where: { $0.rel == .expandMethod || $0.rel == .startPaymentAttempt || $0.rel == .getPayment }) {
@@ -761,10 +808,11 @@ public extension SwedbankPaySDK {
                 case .expandMethod:
                     // The current instrument has an expandMethod operation, run that to move to the next step of the process (startPaymentAttempt)
                     
-                    makeRequest(router: .expandMethod(instrument: instrument), operation: operation)
-
                     if instrument == .klarna {
                         klarnaAttempt = .expanded
+                        followKlarnaStep(router: .expandMethod(instrument: instrument), operation: operation)
+                    } else {
+                        makeRequest(router: .expandMethod(instrument: instrument), operation: operation)
                     }
                 case .startPaymentAttempt:
                     // The current instrument has a startPaymentAttempt operation, run that to move to the next step of the process (getPayment, redirectPayer or problem)
@@ -839,6 +887,31 @@ public extension SwedbankPaySDK {
             klarnaAttempt = nil
             klarnaAuthorization = nil
             klarnaAccomplishAuthentication = nil
+            klarnaFollowedRels = []
+            klarnaRefollowedRels = []
+            klarnaUncertainRel = nil
+        }
+
+        /// A Klarna step may be followed when it hasn't been followed in this attempt, or once more
+        /// when its last request had an uncertain result and a fresh session re-advertises it.
+        private func mayFollowKlarnaStep(_ rel: OperationRel) -> Bool {
+            if !klarnaFollowedRels.contains(rel) {
+                return true
+            }
+            return klarnaUncertainRel == rel && !klarnaRefollowedRels.contains(rel)
+        }
+
+        private func followKlarnaStep(router: EndpointRouter, operation: OperationOutputModel) {
+            if let rel = operation.rel {
+                if klarnaFollowedRels.contains(rel) {
+                    klarnaRefollowedRels.insert(rel)
+                }
+                klarnaFollowedRels.insert(rel)
+                if klarnaUncertainRel == rel {
+                    klarnaUncertainRel = nil
+                }
+            }
+            makeRequest(router: router, operation: operation)
         }
 
         /// Reports a failed or cancelled Klarna attempt with the advertised fail-payment-attempt
@@ -897,7 +970,7 @@ public extension SwedbankPaySDK {
                 // wallet-sdk task completed: follow the parent accomplish-authentication, bodyless
                 klarnaAttempt = .taskCompleted
                 klarnaAuthorization = nil
-                makeRequest(router: .accomplishAuthentication, operation: accomplishAuthentication)
+                followKlarnaStep(router: .accomplishAuthentication, operation: accomplishAuthentication)
             case .cancelled:
                 failKlarnaAttempt(problemType: .userCancelled, errorCode: nil)
             case .failed(let errorCode):
