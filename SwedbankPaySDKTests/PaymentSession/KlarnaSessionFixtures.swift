@@ -55,21 +55,24 @@ enum KlarnaSessionFixtures {
 
     static func session(root: [[String: Any]] = [],
                         klarnaOps: [[String: Any]] = [],
-                        problem: [String: Any]? = nil) -> [String: Any] {
+                        problem: [String: Any]? = nil,
+                        instrumentMode: String? = nil) -> [String: Any] {
+        var paymentSession: [String: Any] = [
+            "culture": "sv-SE",
+            "methods": [
+                ["paymentMethod": "Swish", "instrument": "Swish", "prefills": [], "operations": []],
+                ["paymentMethod": "Klarna", "instrument": "Klarna", "amount": 500, "operations": klarnaOps]
+            ],
+            "urls": [
+                "completeUrl": completeUrl,
+                "cancelUrl": cancelUrl,
+                "paymentUrl": "swedbankexample://payment/",
+                "hostUrls": ["https://example.com"]
+            ]
+        ]
+        if let instrumentMode { paymentSession["instrumentModePaymentMethod"] = instrumentMode }
         var json: [String: Any] = [
-            "paymentSession": [
-                "culture": "sv-SE",
-                "methods": [
-                    ["paymentMethod": "Swish", "instrument": "Swish", "prefills": [], "operations": []],
-                    ["paymentMethod": "Klarna", "instrument": "Klarna", "amount": 500, "operations": klarnaOps]
-                ],
-                "urls": [
-                    "completeUrl": completeUrl,
-                    "cancelUrl": cancelUrl,
-                    "paymentUrl": "swedbankexample://payment/",
-                    "hostUrls": ["https://example.com"]
-                ]
-            ] as [String: Any],
+            "paymentSession": paymentSession,
             "operations": root
         ]
         if let problem { json["problem"] = problem }

@@ -1,0 +1,179 @@
+import XCTest
+@testable import SwedbankPaySDK
+
+/// A Klarna attempt must not outlive its failure, and a handed-off attempt must be retired
+/// (view cancelled, attempt failed) when the merchant starts something else.
+final class KlarnaLifecycleTests: PaymentSessionTestCase {
+    typealias F = KlarnaSessionFixtures
+
+    private var fake: FakeKlarnaAuthorization!
+    private let serverError: [String: Any] = ["type": "https://api.payex.com/psp/errordetail/systemerror",
+                                              "title": "Error in system", "status": 500]
+    private let problem: [String: Any] = ["type": "https://api.payex.com/psp/errordetail/paymentsessions/attemptfailed",
+                                          "title": "Attempt failed", "status": 400,
+                                          "operation": ["rel": "acknowledge-failed-attempt", "method": "POST",
+                                                        "href": "mock://placeholder", "contentType": "application/json"]]
+
+    override func setUp() {
+        super.setUp()
+        fake = FakeKlarnaAuthorization()
+        session.makeKlarnaAuthorization = { [unowned self] in self.fake }
+    }
+
+    // MARK: - Klarna state is cleared after a failure (no customize-payment loop)
+
+    /// Root operations that let the web flow run: customize-payment and view-payment.
+    private var webOps: [[String: Any]] {
+        [F.op("customize-payment"), F.op("view-payment", method: "GET")]
+    }
+
+    private var problemWithAck: [String: Any] {
+        var problem = self.problem
+        problem["operation"] = F.op("acknowledge-failed-attempt")
+        return problem
+    }
+
+    /// After the Klarna attempt failed, open Swish in web instrument mode: exactly one customize-payment
+    /// and the controller is shown.
+    private func assertWebInstrumentModeWorksAfterKlarnaFailure(file: StaticString = #filePath, line: UInt = #line) {
+        stub("customize-payment", F.session(root: webOps, klarnaOps: [F.op("expand-method")], instrumentMode: "Swish"))
+
+        let shown = delegate.expect("showSDKController")
+        DispatchQueue.main.async {
+            self.session.createSwedbankPaySDKController(mode: .instrumentMode(instrument: .swish(prefills: nil)))
+        }
+        wait(for: [shown], timeout: timeout)
+        settle(1.0)
+
+        XCTAssertEqual(posts().filter { $0 == "customize-payment" }.count, 1, file: file, line: line)
+    }
+
+    func testApiFailureOnKlarnaStepThenWebInstrumentModeDoesNotLoop() {
+        startSession(F.session(root: webOps, klarnaOps: [F.op("expand-method")]))
+        stub("expand-method", serverError, statusCode: 500)
+
+        let failed = delegate.expect("sdkProblem:paymentSessionAPIRequestFailed")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [failed], timeout: timeout)
+        XCTAssertEqual(posts().filter { $0 == "expand-method" }.count, 2, "re-followed once after the re-fetch")
+
+        assertWebInstrumentModeWorksAfterKlarnaFailure()
+    }
+
+    func testEndStateOnKlarnaAttemptThenWebInstrumentModeDoesNotLoop() {
+        startSession(F.session(root: webOps, klarnaOps: [F.op("expand-method")]))
+        stub("expand-method", F.session(root: webOps))
+
+        let endState = delegate.expect("sdkProblem:paymentSessionEndStateReached")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [endState], timeout: timeout)
+
+        assertWebInstrumentModeWorksAfterKlarnaFailure()
+    }
+
+    func testServerProblemOnKlarnaAttemptThenWebInstrumentModeDoesNotLoop() {
+        startSession(F.session(root: webOps, klarnaOps: [F.op("expand-method")]))
+        stub("expand-method", F.session(root: webOps, problem: problemWithAck))
+        stub("acknowledge-failed-attempt", F.session(root: webOps))
+
+        let problemShown = delegate.expect("sessionProblem")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [problemShown], timeout: timeout)
+        settle()
+
+        assertWebInstrumentModeWorksAfterKlarnaFailure()
+    }
+
+    // MARK: - Retiring a handed-off attempt
+
+    private func startAndHandOff() {
+        startSession(F.session(root: webOps, klarnaOps: [F.op("expand-method")]))
+        stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
+        stub("create-assessment", F.session(root: [F.op("prepare-authentication", next: true)]))
+        stub("prepare-authentication", F.session(
+            root: [F.op("accomplish-authentication", next: true, tasks: [F.walletSdkTask(clientToken: "tok")])] + webOps,
+            klarnaOps: [F.op("fail-payment-attempt")]))
+        stub("fail-payment-attempt", F.session(root: webOps, problem: problemWithAck))
+        stub("acknowledge-failed-attempt", F.session(root: webOps))
+
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        let handedOff = XCTNSPredicateExpectation(predicate: NSPredicate { [unowned self] _, _ in
+            self.fake.authorizeCallCount > 0
+        }, object: nil)
+        wait(for: [handedOff], timeout: timeout)
+    }
+
+    private func assertRetiredAsUserCancelled(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(fake.cancelCallCount, 1, "Klarna view must be cancelled", file: file, line: line)
+        XCTAssertEqual(body(ofPost: "fail-payment-attempt")?["problemType"] as? String, "UserCancelled", file: file, line: line)
+
+        DispatchQueue.main.async { self.fake.complete(.approved) }
+        settle()
+        XCTAssertFalse(posts().contains("accomplish-authentication"), "late result must be ignored", file: file, line: line)
+        XCTAssertEqual(fake.authorizeCallCount, 1, "no second Klarna view", file: file, line: line)
+    }
+
+    func testNewNativeAttemptDuringHandOffRetiresKlarnaAttempt() {
+        startAndHandOff()
+
+        let problemShown = delegate.expect("sessionProblem")
+        session.makeNativePaymentAttempt(instrument: .swish(msisdn: "46700000000"))
+        wait(for: [problemShown], timeout: timeout)
+        settle()
+
+        assertRetiredAsUserCancelled()
+    }
+
+    func testWebControllerDuringHandOffRetiresKlarnaAttempt() {
+        startAndHandOff()
+
+        let problemShown = delegate.expect("sessionProblem")
+        session.createSwedbankPaySDKController(mode: .menu(restrictedToInstruments: nil))
+        wait(for: [problemShown], timeout: timeout)
+        settle()
+
+        assertRetiredAsUserCancelled()
+    }
+
+    func testFetchingNewSessionDuringHandOffCancelsKlarnaView() {
+        startAndHandOff()
+
+        let fetched = delegate.expect("fetched")
+        stub("session", F.session(klarnaOps: [F.op("expand-method")]))
+        // The first "fetched" was consumed by startSession; wait for the second one.
+        let refetched = XCTNSPredicateExpectation(predicate: NSPredicate { [unowned self] _, _ in
+            self.delegate.events.filter { $0 == "fetched" }.count >= 2
+        }, object: nil)
+        session.fetchPaymentSession(sessionURL: sessionURL)
+        wait(for: [fetched, refetched], timeout: timeout)
+        settle()
+
+        XCTAssertEqual(fake.cancelCallCount, 1)
+        XCTAssertFalse(posts().contains("fail-payment-attempt"), "the old session is abandoned, not failed")
+    }
+
+    // MARK: - Memory
+
+    func testKlarnaHandlerIsReleasedAfterTheAttempt() {
+        weak var weakHandler: FakeKlarnaAuthorization?
+        session.makeKlarnaAuthorization = {
+            let handler = FakeKlarnaAuthorization(autoResult: .approved)
+            weakHandler = handler
+            return handler
+        }
+        startSession(F.session(klarnaOps: [F.op("expand-method")]))
+        stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
+        stub("create-assessment", F.session(root: [F.op("prepare-authentication", next: true)]))
+        stub("prepare-authentication", F.session(root: [
+            F.op("accomplish-authentication", next: true, tasks: [F.walletSdkTask(clientToken: "tok")])
+        ]))
+        stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+
+        let complete = delegate.expect("complete")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [complete], timeout: timeout)
+        settle()
+
+        XCTAssertNil(weakHandler, "the handler (and in Phase B its view) must not be kept alive")
+    }
+}
