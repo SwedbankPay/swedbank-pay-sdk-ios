@@ -302,6 +302,20 @@ public extension SwedbankPaySDK {
         ///
         /// Does nothing if there isn't an active payment session.
         public func abortPaymentSession() {
+            if klarnaAttempt == .taskHandedOff {
+                // The Klarna view is up: after preparation the attempt is failed as cancelled, not aborted (ESY-9014)
+                let authorization = klarnaAuthorization
+                failKlarnaAttempt(problemType: .userCancelled, errorCode: nil)
+                DispatchQueue.main.async {
+                    authorization?.cancel()
+                }
+
+                BeaconService.shared.log(type: .sdkMethodInvoked(name: "abortPaymentSession",
+                                                                 succeeded: true,
+                                                                 values: ["instrument": SwedbankPaySDK.PaymentAttemptInstrument.klarna.paymentMethod]))
+                return
+            }
+
             guard let ongoingModel = ongoingModel else {
                 self.delegate?.sdkProblemOccurred(problem: .internalInconsistencyError)
 
@@ -536,6 +550,12 @@ public extension SwedbankPaySDK {
                 // Klarna attempt: the wallet-sdk task carries the ClientToken for the native Klarna view
 
                 startKlarnaAuthorization(accomplishAuthenticationOperation: accomplishAuthentication, task: walletSdk, clientToken: clientToken)
+            } else if klarnaAttempt == .started || klarnaAttempt == .expanded,
+                      let accomplishAuthentication = operations.firstOperation(withRel: .accomplishAuthentication),
+                      accomplishAuthentication.firstTask(withRel: .walletSdk) != nil {
+                // Klarna attempt: the wallet-sdk task's required ClientToken is missing or empty, fail explicitly
+
+                failKlarnaAttempt(problemType: .technicalError, errorCode: "KlarnaInvalidClientToken")
             } else if klarnaAttempt == .taskCompleted,
                       let createAuthorization = operations.firstOperation(withRel: .createAuthorization) {
                 // Klarna attempt approved and accomplished: follow the advertised create-authorization (bodyless)
@@ -821,6 +841,34 @@ public extension SwedbankPaySDK {
             klarnaAccomplishAuthentication = nil
         }
 
+        /// Reports a failed or cancelled Klarna attempt with the advertised fail-payment-attempt
+        /// (after preparation, failure is used instead of abort) and clears the attempt.
+        private func failKlarnaAttempt(problemType: FailPaymentAttemptProblemType, errorCode: String?) {
+            let failPaymentAttempt = ongoingModel.flatMap { model in
+                model.paymentSession.methods?
+                    .firstMethod(withName: SwedbankPaySDK.PaymentAttemptInstrument.klarna.paymentMethod)?
+                    .operations?.firstOperation(withRel: .failPaymentAttempt)
+                ?? model.operations?.firstOperation(withRel: .failPaymentAttempt)
+                ?? model.paymentSession.allMethodOperations.firstOperation(withRel: .failPaymentAttempt)
+            }
+
+            instrument = nil
+            resetKlarnaAttempt()
+
+            if let failPaymentAttempt {
+                makeRequest(router: .failPaymentAttempt(problemType: problemType, errorCode: errorCode), operation: failPaymentAttempt)
+            } else {
+                // Nowhere legal to report the failure: abort is not allowed after preparation
+                DispatchQueue.main.async {
+                    self.delegate?.sdkProblemOccurred(problem: .paymentSessionEndStateReached)
+
+                    BeaconService.shared.log(type: .sdkCallbackInvoked(name: "sdkProblemOccurred",
+                                                                       succeeded: self.delegate != nil,
+                                                                       values: ["problem": SwedbankPaySDK.PaymentSessionProblem.paymentSessionEndStateReached.rawValue]))
+                }
+            }
+        }
+
         private func startKlarnaAuthorization(accomplishAuthenticationOperation: OperationOutputModel, task: IntegrationTask, clientToken: String) {
             let authorization = makeKlarnaAuthorization()
 
@@ -850,8 +898,10 @@ public extension SwedbankPaySDK {
                 klarnaAttempt = .taskCompleted
                 klarnaAuthorization = nil
                 makeRequest(router: .accomplishAuthentication, operation: accomplishAuthentication)
-            case .cancelled, .failed:
-                break
+            case .cancelled:
+                failKlarnaAttempt(problemType: .userCancelled, errorCode: nil)
+            case .failed(let errorCode):
+                failKlarnaAttempt(problemType: .technicalError, errorCode: errorCode)
             }
         }
 

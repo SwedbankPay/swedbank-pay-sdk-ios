@@ -6,7 +6,7 @@ import XCTest
 /// is registered globally for the duration of each test.
 class PaymentSessionTestCase: XCTestCase {
     let timeout: TimeInterval = 5
-    let sessionURL = KlarnaSessionFixtures.url("session")
+    var sessionURL: URL { KlarnaSessionFixtures.url("session") }
 
     var session: SwedbankPaySDK.SwedbankPayPaymentSession!
     var delegate: MockPaymentSessionDelegate!
@@ -14,6 +14,7 @@ class PaymentSessionTestCase: XCTestCase {
     override func setUp() {
         super.setUp()
         MockURLProtocol.reset()
+        KlarnaSessionFixtures.host = "\(UUID().uuidString.lowercased()).invalid"
         URLProtocol.registerClass(MockURLProtocol.self)
         delegate = MockPaymentSessionDelegate()
         session = SwedbankPaySDK.SwedbankPayPaymentSession()
@@ -28,16 +29,21 @@ class PaymentSessionTestCase: XCTestCase {
         super.tearDown()
     }
 
-    /// Rels (last path component) of the POST requests made so far, in order.
+    /// Requests made to this test's host so far, in order.
+    func requests() -> [MockURLProtocol.RecordedRequest] {
+        MockURLProtocol.recordedRequests.filter { URL(string: $0.url)?.host == KlarnaSessionFixtures.host }
+    }
+
+    /// Rels (last path component) of this test's POST requests so far, in order.
     func posts() -> [String] {
-        MockURLProtocol.recordedRequests
+        requests()
             .filter { $0.method == "POST" }
             .compactMap { URL(string: $0.url)?.lastPathComponent }
     }
 
     /// The JSON body of the first POST to `rel`, or nil.
     func body(ofPost rel: String) -> [String: Any]? {
-        MockURLProtocol.recordedRequests
+        requests()
             .first { $0.method == "POST" && URL(string: $0.url)?.lastPathComponent == rel }?
             .body
     }

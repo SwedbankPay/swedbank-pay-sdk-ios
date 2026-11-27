@@ -4,7 +4,10 @@ import Foundation
 /// response and the ESY-9014 Klarna sequence. Hrefs use the `mock` scheme so
 /// `MockURLProtocol` serves them. No real tokens.
 enum KlarnaSessionFixtures {
-    static let baseUrl = "mock://session.invalid/"
+    /// Unique per test (set by PaymentSessionTestCase), so late requests from an earlier
+    /// test's session can't be mistaken for this test's.
+    static var host = "session.invalid"
+    static var baseUrl: String { "mock://\(host)/" }
     static let completeUrl = "https://example.com/complete"
     static let cancelUrl = "https://example.com/cancel"
 
