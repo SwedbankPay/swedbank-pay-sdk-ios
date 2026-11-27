@@ -40,6 +40,28 @@ enum EndpointRouter {
     case attemptPayload(paymentPayload: String)
     case customizePayment(instrument: SwedbankPaySDK.PaymentAttemptInstrument?, paymentMethod: String?, restrictToPaymentMethods: [String]?)
     case failPaymentAttempt(problemType: FailPaymentAttemptProblemType, errorCode: String?)
+    // Klarna (ESY-9014): all bodyless, href/method come from the advertised operation
+    case createAssessment
+    case prepareAuthentication
+    case accomplishAuthentication
+    case createAuthorization
+}
+
+extension EndpointRouter {
+    /// Operations in the Klarna sequence. These are never replayed automatically after an
+    /// uncertain result; the session is re-fetched instead (ESY-9014).
+    var isKlarnaOperation: Bool {
+        switch self {
+        case .expandMethod(instrument: .klarna),
+             .createAssessment,
+             .prepareAuthentication,
+             .accomplishAuthentication,
+             .createAuthorization:
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 protocol EndpointRouterProtocol {
@@ -54,6 +76,9 @@ struct SwedbankPayAPIEndpointRouter: EndpointRouterProtocol {
 
     var body: [String: Any?]? {
         switch endpoint.router {
+        case .expandMethod(instrument: .klarna):
+            return ["paymentMethod": SwedbankPaySDK.PaymentAttemptInstrument.klarna.paymentMethod,
+                    "isAdapterInstrument": true]
         case .expandMethod(instrument: let instrument):
             return ["paymentMethod": instrument.paymentMethod]
         case .startPaymentAttempt(let instrument, let culture):
