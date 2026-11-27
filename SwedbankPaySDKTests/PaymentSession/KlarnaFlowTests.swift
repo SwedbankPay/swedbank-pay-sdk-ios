@@ -1,0 +1,97 @@
+import XCTest
+@testable import SwedbankPaySDK
+
+/// ESY-9014 Klarna sequence: expand-method → create-assessment → prepare-authentication →
+/// accomplish-authentication (wallet-sdk task → Klarna handler) → accomplish-authentication →
+/// create-authorization, following only advertised operations.
+final class KlarnaFlowTests: PaymentSessionTestCase {
+    typealias F = KlarnaSessionFixtures
+
+    private var fake: FakeKlarnaAuthorization!
+
+    override func setUp() {
+        super.setUp()
+        fake = FakeKlarnaAuthorization()
+        session.makeKlarnaAuthorization = { [unowned self] in self.fake }
+    }
+
+    private func startKlarnaSession() {
+        startSession(F.session(klarnaOps: [F.op("expand-method")]))
+    }
+
+    private func stubUpToWalletSdkTask(clientToken: Any? = "tok") {
+        stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
+        stub("create-assessment", F.session(root: [F.op("prepare-authentication", next: true)]))
+        stub("prepare-authentication", F.session(root: [
+            F.op("accomplish-authentication", next: true, tasks: [F.walletSdkTask(clientToken: clientToken)])
+        ]))
+    }
+
+    func testHappyPathFollowsEsy9014SequenceOnce() {
+        startKlarnaSession()
+        stubUpToWalletSdkTask()
+        stub("accomplish-authentication", F.session(root: [F.op("create-authorization", next: true)]))
+        stub("create-authorization", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        fake.autoResult = .approved
+
+        let complete = delegate.expect("complete")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertEqual(posts(), ["expand-method", "create-assessment", "prepare-authentication",
+                                 "accomplish-authentication", "create-authorization"])
+        XCTAssertEqual(fake.receivedClientToken, "tok")
+        XCTAssertEqual(fake.authorizeCallCount, 1)
+
+        let expandBody = body(ofPost: "expand-method")
+        XCTAssertEqual(expandBody?["paymentMethod"] as? String, "Klarna")
+        XCTAssertEqual(expandBody?["isAdapterInstrument"] as? Bool, true)
+        for rel in ["create-assessment", "prepare-authentication", "accomplish-authentication", "create-authorization"] {
+            XCTAssertNil(body(ofPost: rel), "\(rel) must be bodyless")
+        }
+    }
+
+    func testAbsentStepStopsSequence() {
+        startKlarnaSession()
+        stub("expand-method", F.session())
+
+        let endState = delegate.expect("sdkProblem:paymentSessionEndStateReached")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [endState], timeout: timeout)
+
+        XCTAssertEqual(posts(), ["expand-method"])
+        XCTAssertEqual(fake.authorizeCallCount, 0)
+    }
+
+    func testExpandMethodIsNotFollowedTwice() {
+        startKlarnaSession()
+        stub("expand-method", F.session(klarnaOps: [F.op("expand-method")]))
+
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        settle(1.0)
+
+        XCTAssertEqual(posts(), ["expand-method"])
+    }
+
+    func testStepsAdvertisedOnMethodAreFollowed() {
+        startKlarnaSession()
+        stub("expand-method", F.session(klarnaOps: [F.op("create-assessment")]))
+        stub("create-assessment", F.session(klarnaOps: [F.op("prepare-authentication")]))
+        stub("prepare-authentication", F.session())
+
+        let endState = delegate.expect("sdkProblem:paymentSessionEndStateReached")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [endState], timeout: timeout)
+
+        XCTAssertEqual(posts(), ["expand-method", "create-assessment", "prepare-authentication"])
+    }
+
+    func testWalletSdkWithoutKlarnaAttemptDoesNotInvokeHandler() {
+        startSession(F.session(root: [F.op("accomplish-authentication", tasks: [F.walletSdkTask(clientToken: "tok")])],
+                               klarnaOps: [F.op("expand-method")]))
+        settle()
+
+        XCTAssertEqual(fake.authorizeCallCount, 0)
+        XCTAssertEqual(posts(), [])
+    }
+}
