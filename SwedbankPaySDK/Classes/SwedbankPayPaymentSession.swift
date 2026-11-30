@@ -191,6 +191,17 @@ public extension SwedbankPaySDK {
                 return
             }
 
+            guard instrument != .klarna || klarna != nil else {
+                // Klarna needs the SwedbankPaySDKKlarna add-on set on `klarna`
+                self.delegate?.sdkProblemOccurred(problem: .internalInconsistencyError)
+
+                BeaconService.shared.log(type: .sdkCallbackInvoked(name: "sdkProblemOccurred",
+                                                                   succeeded: self.delegate != nil,
+                                                                   values: ["problem": SwedbankPaySDK.PaymentSessionProblem.internalInconsistencyError.rawValue]))
+
+                return
+            }
+
             // A Klarna step that's still running is retired first; when that sends fail-payment-attempt,
             // its response drives the new attempt instead of the current (stale) session state.
             let waitForFailResponse = retireKlarnaAttempt(failHandedOffAttempt: true)
@@ -882,7 +893,8 @@ public extension SwedbankPaySDK {
                             return AvailableInstrument.applePay(canMakePayments: PKPaymentAuthorizationController.canMakePayments(),
                                                                 canMakePaymentsUsingNetworksAndCapabilities: PKPaymentAuthorizationController.canMakePayments(usingNetworks: networks ?? [], capabilities: capabilities?.pkMerchantCapabilities() ?? []))
                         case .klarna:
-                            return AvailableInstrument.klarna
+                            // Only offered when the app has set the Klarna add-on; never as a web method
+                            return self.klarna == nil ? nil : AvailableInstrument.klarna
                         case .webBased(let paymentMethod):
                             return AvailableInstrument.webBased(paymentMethod: paymentMethod)
                         }

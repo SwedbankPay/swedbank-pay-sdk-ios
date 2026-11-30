@@ -5,6 +5,7 @@ final class PaymentSessionSmokeTests: PaymentSessionTestCase {
     typealias F = KlarnaSessionFixtures
 
     func testFetchReportsKlarnaAsNativeInstrument() {
+        session.klarna = FakeKlarnaAuthorization()
         startSession(F.session(klarnaOps: [F.op("expand-method")]))
 
         let instruments = delegate.fetchedInstruments ?? []
