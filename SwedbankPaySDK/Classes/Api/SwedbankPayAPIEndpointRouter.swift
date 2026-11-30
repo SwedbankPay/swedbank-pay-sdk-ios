@@ -40,7 +40,7 @@ enum EndpointRouter {
     case attemptPayload(paymentPayload: String)
     case customizePayment(instrument: SwedbankPaySDK.PaymentAttemptInstrument?, paymentMethod: String?, restrictToPaymentMethods: [String]?)
     case failPaymentAttempt(problemType: FailPaymentAttemptProblemType, errorCode: String?)
-    // Klarna (ESY-9014): all bodyless, href/method come from the advertised operation
+    // Klarna (ESY-9014): href/method come from the advertised operation; all bodyless except create-assessment
     case createAssessment
     case prepareAuthentication
     case accomplishAuthentication
@@ -150,6 +150,10 @@ struct SwedbankPayAPIEndpointRouter: EndpointRouterProtocol {
         case .failPaymentAttempt(let problemType, let errorCode):
             return ["problemType": problemType.rawValue,
                     "errorCode": errorCode]
+        case .createAssessment:
+            // The payload Klarna's web entry view (EntryView.js 1.0.0) always generates; the app doesn't
+            // load the entry view, so it sends the same value itself
+            return ["instrumentPayload": Data(#"{"version":1}"#.utf8).base64EncodedString()]
         default:
             return nil
         }

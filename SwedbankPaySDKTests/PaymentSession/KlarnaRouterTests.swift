@@ -20,8 +20,17 @@ final class KlarnaRouterTests: XCTestCase {
         XCTAssertEqual((body?["paymentMethod"] ?? nil) as? String, "Swish")
     }
 
-    func testNewKlarnaRoutersAreBodyless() {
-        for router: EndpointRouter in [.createAssessment, .prepareAuthentication, .accomplishAuthentication, .createAuthorization] {
+    func testCreateAssessmentBodyIsTheKlarnaEntryViewInstrumentPayload() {
+        let body = body(.createAssessment)
+        XCTAssertEqual(body?.keys.sorted(), ["instrumentPayload"])
+        let payload = (body?["instrumentPayload"] ?? nil) as? String
+        XCTAssertEqual(payload, "eyJ2ZXJzaW9uIjoxfQ==")
+        let decoded = payload.flatMap { Data(base64Encoded: $0) }.flatMap { String(data: $0, encoding: .utf8) }
+        XCTAssertEqual(decoded, #"{"version":1}"#)
+    }
+
+    func testOtherNewKlarnaRoutersAreBodyless() {
+        for router: EndpointRouter in [.prepareAuthentication, .accomplishAuthentication, .createAuthorization] {
             XCTAssertNil(body(router), "\(router)")
         }
     }

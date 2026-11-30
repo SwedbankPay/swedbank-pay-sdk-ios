@@ -591,7 +591,7 @@ public extension SwedbankPaySDK {
             } else if klarnaAttempt == .started || klarnaAttempt == .expanded,
                       let createAssessment = operations.firstOperation(withRel: .createAssessment),
                       mayFollowKlarnaStep(.createAssessment) {
-                // Klarna attempt: follow the advertised create-assessment (bodyless, ESY-9014)
+                // Klarna attempt: follow the advertised create-assessment with the entry view's instrumentPayload
 
                 followKlarnaStep(router: .createAssessment, operation: createAssessment)
             } else if klarnaAttempt == .started || klarnaAttempt == .expanded,

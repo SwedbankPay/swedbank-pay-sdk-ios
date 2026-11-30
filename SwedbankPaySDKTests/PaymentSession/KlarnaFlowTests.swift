@@ -46,7 +46,9 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
         let expandBody = body(ofPost: "expand-method")
         XCTAssertEqual(expandBody?["paymentMethod"] as? String, "Klarna")
         XCTAssertEqual(expandBody?["isAdapterInstrument"] as? Bool, true)
-        for rel in ["create-assessment", "prepare-authentication", "accomplish-authentication", "create-authorization"] {
+        XCTAssertEqual(body(ofPost: "create-assessment")?.keys.sorted(), ["instrumentPayload"])
+        XCTAssertEqual(body(ofPost: "create-assessment")?["instrumentPayload"] as? String, "eyJ2ZXJzaW9uIjoxfQ==")
+        for rel in ["prepare-authentication", "accomplish-authentication", "create-authorization"] {
             XCTAssertNil(body(ofPost: rel), "\(rel) must be bodyless")
         }
     }
