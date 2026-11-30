@@ -22,7 +22,8 @@ let package = Package(
     platforms: [.iOS(.v10)],
     products: [
         .library(name: "SwedbankPaySDK", targets: ["SwedbankPaySDK"]),
-        .library(name: "SwedbankPaySDKMerchantBackend", targets: ["SwedbankPaySDKMerchantBackend"])
+        .library(name: "SwedbankPaySDKMerchantBackend", targets: ["SwedbankPaySDKMerchantBackend"]),
+        .library(name: "SwedbankPaySDKKlarna", targets: ["SwedbankPaySDKKlarna"])
     ],
     dependencies: [
         .package(url: "https://github.com/Alamofire/Alamofire.git", .upToNextMajor(from: "5.5.0")),
@@ -44,6 +45,15 @@ let package = Package(
                 .product(name: "Alamofire", package: "Alamofire")
             ],
             path: "SwedbankPaySDKMerchantBackend",
+            exclude: ["Info.plist"]
+        ),
+
+        .target(
+            name: "SwedbankPaySDKKlarna",
+            dependencies: [
+                .target(name: "SwedbankPaySDK")
+            ],
+            path: "SwedbankPaySDKKlarna",
             exclude: ["Info.plist"]
         )
     ],

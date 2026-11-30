@@ -154,6 +154,8 @@
 		A5DC2CA6251A2D730037C7DA /* ViewConsumerIdentificationInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5DC2CA5251A2D730037C7DA /* ViewConsumerIdentificationInfo.swift */; };
 		A5DC2CAA251A2DFA0037C7DA /* ViewPaymentOrderInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5DC2CA9251A2DFA0037C7DA /* ViewPaymentOrderInfo.swift */; };
 		A5F3416923FD9293005D65BA /* PaymentOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F3416823FD9293005D65BA /* PaymentOrder.swift */; };
+		B6E10CA7A9E84CB471D78CDD /* KlarnaAddOnTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0FFA7488511AED0C2F8354 /* KlarnaAddOnTests.swift */; };
+		B9D88B4D1A9FEF1AB58BB205 /* SwedbankPaySDK.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C55262F923706467005E97DC /* SwedbankPaySDK.framework */; };
 		C50CF68D237AA3B0003F79DF /* TypeAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50CF68C237AA3B0003F79DF /* TypeAliases.swift */; };
 		C50CF697237AA8ED003F79DF /* Configuration.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50CF696237AA8ED003F79DF /* Configuration.swift */; };
 		C50CF699237AAC73003F79DF /* WhitelistedDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50CF698237AAC73003F79DF /* WhitelistedDomain.swift */; };
@@ -167,6 +169,7 @@
 		C585AF2C237066EE006C2E16 /* SwedbankPaySDK.swift in Sources */ = {isa = PBXBuildFile; fileRef = C585AF27237066EE006C2E16 /* SwedbankPaySDK.swift */; };
 		C585AF2D237066EE006C2E16 /* SwedbankPaySDKViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C585AF28237066EE006C2E16 /* SwedbankPaySDKViewModel.swift */; };
 		C585AF2F237066EE006C2E16 /* SwedbankPaySDKController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C585AF2A237066EE006C2E16 /* SwedbankPaySDKController.swift */; };
+		CA3B7B4C116001FD8A443570 /* KlarnaAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12BCEE935F9F08D9D3753999 /* KlarnaAuthorization.swift */; };
 		D2DAB03C1729A4978330C92B /* KlarnaRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43692E2B758F1AB271B5AB6D /* KlarnaRecoveryTests.swift */; };
 		D50C9B4D27E36EBB00FCE33D /* VersionReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50C9B4C27E36EBB00FCE33D /* VersionReporter.swift */; };
 		D50CA69B27D23EE000FC6007 /* Operation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50CA69A27D23EE000FC6007 /* Operation.swift */; };
@@ -242,9 +245,24 @@
 		D581EFDF27A92A56001B85A7 /* VersionOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = D581EFDE27A92A56001B85A7 /* VersionOptions.swift */; };
 		D5993446291947EB004AB761 /* MockWebViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5993445291947EB004AB761 /* MockWebViewController.swift */; };
 		D5AE5DA027E0D4DA00BE5468 /* ExpandResource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5AE5D9F27E0D4DA00BE5468 /* ExpandResource.swift */; };
+		DC92D030E6A2FBE8FA343FB4 /* SwedbankPaySDKKlarna.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F0F9C14B78EA922045E205F6 /* SwedbankPaySDKKlarna.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		458218C07FEA66D26DE25AEC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C55262F023706467005E97DC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C55262F823706467005E97DC;
+			remoteInfo = SwedbankPaySDK;
+		};
+		66E584394F8CC568704F9982 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C55262F023706467005E97DC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7CDAE3F5BF97C9275AFE4533;
+			remoteInfo = SwedbankPaySDKKlarna;
+		};
 		A515A72326C4070E001E7F30 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = C55262F023706467005E97DC /* Project object */;
@@ -305,6 +323,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		12BCEE935F9F08D9D3753999 /* KlarnaAuthorization.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaAuthorization.swift; sourceTree = "<group>"; };
+		207E3DC029A12C5D54D404EC /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		31A2A6CE21543981E83B33CF /* KlarnaLifecycleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaLifecycleTests.swift; sourceTree = "<group>"; };
 		43692E2B758F1AB271B5AB6D /* KlarnaRecoveryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaRecoveryTests.swift; sourceTree = "<group>"; };
 		4517A2492C10467A000BB7A8 /* CustomDateDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomDateDecoder.swift; sourceTree = "<group>"; };
@@ -431,6 +451,7 @@
 		A5F3416823FD9293005D65BA /* PaymentOrder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaymentOrder.swift; sourceTree = "<group>"; };
 		A5F7FE05258B9ECD008AA2F7 /* EmptyJsonResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyJsonResponse.swift; sourceTree = "<group>"; };
 		AFF3F3AE6A6CF87542260C04 /* KlarnaSessionFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaSessionFixtures.swift; sourceTree = "<group>"; };
+		BE0FFA7488511AED0C2F8354 /* KlarnaAddOnTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaAddOnTests.swift; sourceTree = "<group>"; };
 		C50CF68C237AA3B0003F79DF /* TypeAliases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypeAliases.swift; sourceTree = "<group>"; };
 		C50CF696237AA8ED003F79DF /* Configuration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Configuration.swift; sourceTree = "<group>"; };
 		C50CF698237AAC73003F79DF /* WhitelistedDomain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhitelistedDomain.swift; sourceTree = "<group>"; };
@@ -458,13 +479,23 @@
 		D581EFDE27A92A56001B85A7 /* VersionOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionOptions.swift; sourceTree = "<group>"; };
 		D5993445291947EB004AB761 /* MockWebViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockWebViewController.swift; sourceTree = "<group>"; };
 		D5AE5D9F27E0D4DA00BE5468 /* ExpandResource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpandResource.swift; sourceTree = "<group>"; };
+		DD56C073D6A2784DD372755D /* SwedbankPaySDKKlarna.podspec */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = SwedbankPaySDKKlarna.podspec; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.ruby; };
 		DF8A9ABA3CD74922240D532D /* PaymentSessionSmokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentSessionSmokeTests.swift; sourceTree = "<group>"; };
 		E8A240D804018F30DCE467F6 /* KlarnaFailureTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaFailureTests.swift; sourceTree = "<group>"; };
 		EE55B43CC5E885F0ED493278 /* MockPaymentSessionDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MockPaymentSessionDelegate.swift; sourceTree = "<group>"; };
+		F0F9C14B78EA922045E205F6 /* SwedbankPaySDKKlarna.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = SwedbankPaySDKKlarna.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		F15B21F374BE0B61CB5F3B20 /* KlarnaFlowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaFlowTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		2436919402349344452F555C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B9D88B4D1A9FEF1AB58BB205 /* SwedbankPaySDK.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A515A71426C4057C001E7F30 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -503,6 +534,7 @@
 			files = (
 				A515A72C26C51EEF001E7F30 /* SwedbankPaySDKMerchantBackend.framework in Frameworks */,
 				C552630323706467005E97DC /* SwedbankPaySDK.framework in Frameworks */,
+				DC92D030E6A2FBE8FA343FB4 /* SwedbankPaySDKKlarna.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -517,6 +549,13 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		3F9003BB7289BAD6F58B38CB /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		4517C69E2BFE34DC001687E7 /* Beacon */ = {
 			isa = PBXGroup;
 			children = (
@@ -570,6 +609,15 @@
 				4517A2492C10467A000BB7A8 /* CustomDateDecoder.swift */,
 			);
 			path = Helpers;
+			sourceTree = "<group>";
+		};
+		9766303C67BC7EA767A6E991 /* Klarna */ = {
+			isa = PBXGroup;
+			children = (
+				BE0FFA7488511AED0C2F8354 /* KlarnaAddOnTests.swift */,
+			);
+			name = Klarna;
+			path = Klarna;
 			sourceTree = "<group>";
 		};
 		A502C37525430D90004FBFCB /* Models */ = {
@@ -679,6 +727,7 @@
 		A569C75726D5115400B2237C /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				3F9003BB7289BAD6F58B38CB /* iOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -799,6 +848,8 @@
 				C55262FA23706467005E97DC /* Products */,
 				A569C75726D5115400B2237C /* Frameworks */,
 				D511EC9A2975591B0059AB05 /* SwedbankPaySDKDocumentation-Info.plist */,
+				E53DD2EFF90967A886160443 /* SwedbankPaySDKKlarna */,
+				DD56C073D6A2784DD372755D /* SwedbankPaySDKKlarna.podspec */,
 			);
 			sourceTree = "<group>";
 		};
@@ -811,6 +862,7 @@
 				A5494B2626330227006EB38B /* SwedbankPaySDKUITests.xctest */,
 				A515A71E26C4057C001E7F30 /* SwedbankPaySDKMerchantBackend.framework */,
 				D511EC992975591B0059AB05 /* SwedbankPaySDKDocumentation.framework */,
+				F0F9C14B78EA922045E205F6 /* SwedbankPaySDKKlarna.framework */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -842,6 +894,7 @@
 				63CB660C27171C2D00100683 /* ViewModelCodingTests.swift */,
 				63CB66102719982800100683 /* ViewControllerRestorationTests.swift */,
 				DBA4FD8920B3C876170BCB38 /* PaymentSession */,
+				9766303C67BC7EA767A6E991 /* Klarna */,
 			);
 			path = SwedbankPaySDKTests;
 			sourceTree = "<group>";
@@ -876,6 +929,15 @@
 			path = Klarna;
 			sourceTree = "<group>";
 		};
+		D54FED96566FB3D31EB9B546 /* Classes */ = {
+			isa = PBXGroup;
+			children = (
+				12BCEE935F9F08D9D3753999 /* KlarnaAuthorization.swift */,
+			);
+			name = Classes;
+			path = Classes;
+			sourceTree = "<group>";
+		};
 		DBA4FD8920B3C876170BCB38 /* PaymentSession */ = {
 			isa = PBXGroup;
 			children = (
@@ -896,9 +958,26 @@
 			path = PaymentSession;
 			sourceTree = "<group>";
 		};
+		E53DD2EFF90967A886160443 /* SwedbankPaySDKKlarna */ = {
+			isa = PBXGroup;
+			children = (
+				D54FED96566FB3D31EB9B546 /* Classes */,
+				207E3DC029A12C5D54D404EC /* Info.plist */,
+			);
+			name = SwedbankPaySDKKlarna;
+			path = SwedbankPaySDKKlarna;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
+		7DA4527A1CB26CCF787AF36C /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A515A6E126C4057C001E7F30 /* Headers */ = {
 			isa = PBXHeadersBuildPhase;
 			buildActionMask = 2147483647;
@@ -923,6 +1002,25 @@
 /* End PBXHeadersBuildPhase section */
 
 /* Begin PBXNativeTarget section */
+		7CDAE3F5BF97C9275AFE4533 /* SwedbankPaySDKKlarna */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 692C8053DE13BE6175471BCA /* Build configuration list for PBXNativeTarget "SwedbankPaySDKKlarna" */;
+			buildPhases = (
+				7DA4527A1CB26CCF787AF36C /* Headers */,
+				D3954B1647E2F8C465726EAD /* Sources */,
+				2436919402349344452F555C /* Frameworks */,
+				C0688208F23C2C812575681E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				61125A0B769C890C7B786C11 /* PBXTargetDependency */,
+			);
+			name = SwedbankPaySDKKlarna;
+			productName = SwedbankPaySDKKlarna;
+			productReference = F0F9C14B78EA922045E205F6 /* SwedbankPaySDKKlarna.framework */;
+			productType = "com.apple.product-type.framework";
+		};
 		A515A6DF26C4057C001E7F30 /* SwedbankPaySDKMerchantBackend */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A515A71B26C4057C001E7F30 /* Build configuration list for PBXNativeTarget "SwedbankPaySDKMerchantBackend" */;
@@ -1014,6 +1112,7 @@
 			dependencies = (
 				A515A72626C511E5001E7F30 /* PBXTargetDependency */,
 				C552630523706467005E97DC /* PBXTargetDependency */,
+				A155B4FB8DD48901B1FCF381 /* PBXTargetDependency */,
 			);
 			name = SwedbankPaySDKTests;
 			productName = SwedbankPaySDKTests;
@@ -1090,6 +1189,7 @@
 				A5494B0A26330207006EB38B /* SwedbankPaySDKUITestHost */,
 				A5494B2526330227006EB38B /* SwedbankPaySDKUITests */,
 				D511EC6D2975591B0059AB05 /* SwedbankPaySDKDocumentation */,
+				7CDAE3F5BF97C9275AFE4533 /* SwedbankPaySDKKlarna */,
 			);
 		};
 /* End PBXProject section */
@@ -1114,6 +1214,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A5494B2426330227006EB38B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0688208F23C2C812575681E /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1318,6 +1425,15 @@
 				D2DAB03C1729A4978330C92B /* KlarnaRecoveryTests.swift in Sources */,
 				7C04916B9A8C8F44C36DA3A8 /* KlarnaLifecycleTests.swift in Sources */,
 				3235C2DC139A15B09C8FF874 /* KlarnaAvailabilityTests.swift in Sources */,
+				B6E10CA7A9E84CB471D78CDD /* KlarnaAddOnTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D3954B1647E2F8C465726EAD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA3B7B4C116001FD8A443570 /* KlarnaAuthorization.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1411,6 +1527,18 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		61125A0B769C890C7B786C11 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SwedbankPaySDK;
+			target = C55262F823706467005E97DC /* SwedbankPaySDK */;
+			targetProxy = 458218C07FEA66D26DE25AEC /* PBXContainerItemProxy */;
+		};
+		A155B4FB8DD48901B1FCF381 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SwedbankPaySDKKlarna;
+			target = 7CDAE3F5BF97C9275AFE4533 /* SwedbankPaySDKKlarna */;
+			targetProxy = 66E584394F8CC568704F9982 /* PBXContainerItemProxy */;
+		};
 		A515A72426C4070E001E7F30 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = C55262F823706467005E97DC /* SwedbankPaySDK */;
@@ -1457,6 +1585,31 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		0E73875760DC2996FD965EE7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEFINES_MODULE = YES;
+				DEVELOPMENT_TEAM = "";
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				INFOPLIST_FILE = SwedbankPaySDKKlarna/Info.plist;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.swedbank.SwedbankPaySDKKlarna;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		A515A71C26C4057C001E7F30 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1809,6 +1962,31 @@
 			};
 			name = Release;
 		};
+		CD748917478F1673E884AC93 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEFINES_MODULE = YES;
+				DEVELOPMENT_TEAM = "";
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				INFOPLIST_FILE = SwedbankPaySDKKlarna/Info.plist;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.swedbank.SwedbankPaySDKKlarna;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		D511EC972975591B0059AB05 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1862,6 +2040,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		692C8053DE13BE6175471BCA /* Build configuration list for PBXNativeTarget "SwedbankPaySDKKlarna" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CD748917478F1673E884AC93 /* Release */,
+				0E73875760DC2996FD965EE7 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		A515A71B26C4057C001E7F30 /* Build configuration list for PBXNativeTarget "SwedbankPaySDKMerchantBackend" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
