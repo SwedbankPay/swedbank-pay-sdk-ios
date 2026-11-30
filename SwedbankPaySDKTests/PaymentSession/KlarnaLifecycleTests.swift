@@ -17,7 +17,7 @@ final class KlarnaLifecycleTests: PaymentSessionTestCase {
     override func setUp() {
         super.setUp()
         fake = FakeKlarnaAuthorization()
-        session.makeKlarnaAuthorization = { [unowned self] in self.fake }
+        session.klarna = fake
     }
 
     // MARK: - Klarna state is cleared after a failure (no customize-payment loop)
@@ -154,12 +154,12 @@ final class KlarnaLifecycleTests: PaymentSessionTestCase {
 
     // MARK: - Memory
 
-    func testKlarnaHandlerIsReleasedAfterTheAttempt() {
+    func testSessionKeepsNoExtraReferenceToKlarnaAfterTheAttempt() {
         weak var weakHandler: FakeKlarnaAuthorization?
-        session.makeKlarnaAuthorization = {
+        do {
             let handler = FakeKlarnaAuthorization(autoResult: .approved)
             weakHandler = handler
-            return handler
+            session.klarna = handler
         }
         startSession(F.session(klarnaOps: [F.op("expand-method")]))
         stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
@@ -174,6 +174,49 @@ final class KlarnaLifecycleTests: PaymentSessionTestCase {
         wait(for: [complete], timeout: timeout)
         settle()
 
-        XCTAssertNil(weakHandler, "the handler (and in Phase B its view) must not be kept alive")
+        session.klarna = nil
+        XCTAssertNil(weakHandler, "the session must not keep the add-on alive after the attempt")
+    }
+
+    // MARK: - Attempt identity
+
+    private func waitForAuthorizeCount(_ count: Int) {
+        let reached = XCTNSPredicateExpectation(predicate: NSPredicate { [unowned self] _, _ in
+            self.fake.authorizeCallCount >= count
+        }, object: nil)
+        wait(for: [reached], timeout: timeout)
+    }
+
+    func testStaleResultFromPreviousAttemptIsIgnored() {
+        startAndHandOff()
+        waitForAuthorizeCount(1)
+
+        // Retiring attempt 1 answers with a session where Klarna can be expanded again
+        stub("fail-payment-attempt", F.session(root: webOps, klarnaOps: [F.op("expand-method")]))
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        waitForAuthorizeCount(2)
+
+        DispatchQueue.main.async { self.fake.complete(attempt: 0, with: .approved) }
+        settle()
+        XCTAssertFalse(posts().contains("accomplish-authentication"), "attempt 1's late result must be ignored")
+
+        stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        let complete = delegate.expect("complete")
+        DispatchQueue.main.async { self.fake.complete(attempt: 1, with: .approved) }
+        wait(for: [complete], timeout: timeout)
+        XCTAssertEqual(posts().filter { $0 == "accomplish-authentication" }.count, 1)
+    }
+
+    func testClearingKlarnaDuringHandOffStillFinishesTheAttempt() {
+        startAndHandOff()
+        waitForAuthorizeCount(1)
+        stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+
+        session.klarna = nil
+        let complete = delegate.expect("complete")
+        DispatchQueue.main.async { self.fake.complete(.approved) }
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertTrue(posts().contains("accomplish-authentication"))
     }
 }

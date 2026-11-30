@@ -11,7 +11,7 @@ final class KlarnaFailureTests: PaymentSessionTestCase {
     override func setUp() {
         super.setUp()
         fake = FakeKlarnaAuthorization()
-        session.makeKlarnaAuthorization = { [unowned self] in self.fake }
+        session.klarna = fake
     }
 
     private var problem: [String: Any] {
@@ -76,18 +76,6 @@ final class KlarnaFailureTests: PaymentSessionTestCase {
 
         XCTAssertEqual(failBody()?["problemType"] as? String, "TechnicalError")
         XCTAssertEqual(failBody()?["errorCode"] as? String, "X1")
-    }
-
-    func testPlaceholderHandlerFailsWithKlarnaNotSupported() {
-        session.makeKlarnaAuthorization = { UnsupportedKlarnaAuthorization() }
-        startAndStubUpToTask()
-
-        let problemShown = delegate.expect("sessionProblem")
-        session.makeNativePaymentAttempt(instrument: .klarna)
-        wait(for: [problemShown], timeout: timeout)
-
-        XCTAssertEqual(failBody()?["problemType"] as? String, "TechnicalError")
-        XCTAssertEqual(failBody()?["errorCode"] as? String, "KlarnaNotSupported")
     }
 
     func testMissingClientTokenFailsWithInvalidClientToken() {

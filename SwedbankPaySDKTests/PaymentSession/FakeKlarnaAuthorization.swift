@@ -2,34 +2,43 @@ import Foundation
 @testable import SwedbankPaySDK
 
 /// Test double for the native Klarna step. Either completes immediately with `autoResult`,
-/// or stores the completion so the test can call `complete(_:)` (possibly several times).
-final class FakeKlarnaAuthorization: KlarnaAuthorizing {
-    var autoResult: KlarnaAuthorizationResult?
+/// or stores each completion so the test can call `complete(_:)` (possibly several times)
+/// or `complete(attempt:with:)` for an earlier attempt's completion.
+final class FakeKlarnaAuthorization: SwedbankPaySDKKlarnaAuthorizing {
+    typealias Result = SwedbankPaySDK.KlarnaAuthorizationResult
 
-    private(set) var receivedClientToken: String?
-    private(set) var receivedExpectations: [ExpectationModel] = []
+    var autoResult: Result?
+
+    private(set) var receivedRequests: [SwedbankPaySDK.KlarnaAuthorizationRequest] = []
     private(set) var authorizeCallCount = 0
     private(set) var cancelCallCount = 0
-    private var completion: ((KlarnaAuthorizationResult) -> Void)?
+    private var completions: [(Result) -> Void] = []
 
-    init(autoResult: KlarnaAuthorizationResult? = nil) {
+    /// ClientToken of the latest request.
+    var receivedClientToken: String? { receivedRequests.last?.clientToken }
+
+    init(autoResult: Result? = nil) {
         self.autoResult = autoResult
     }
 
-    func authorize(clientToken: String,
-                   expectations: [ExpectationModel],
-                   completion: @escaping (KlarnaAuthorizationResult) -> Void) {
+    func authorize(_ request: SwedbankPaySDK.KlarnaAuthorizationRequest,
+                   completion: @escaping (Result) -> Void) {
         authorizeCallCount += 1
-        receivedClientToken = clientToken
-        receivedExpectations = expectations
-        self.completion = completion
+        receivedRequests.append(request)
+        completions.append(completion)
         if let autoResult {
             completion(autoResult)
         }
     }
 
-    func complete(_ result: KlarnaAuthorizationResult) {
-        completion?(result)
+    /// Delivers `result` through the latest attempt's completion.
+    func complete(_ result: Result) {
+        completions.last?(result)
+    }
+
+    /// Delivers `result` through the completion of the `index`th `authorize` call (0-based).
+    func complete(attempt index: Int, with result: Result) {
+        completions[index](result)
     }
 
     func cancel() {

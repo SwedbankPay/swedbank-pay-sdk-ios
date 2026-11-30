@@ -12,7 +12,7 @@ final class KlarnaRecoveryTests: PaymentSessionTestCase {
     override func setUp() {
         super.setUp()
         fake = FakeKlarnaAuthorization(autoResult: .approved)
-        session.makeKlarnaAuthorization = { [unowned self] in self.fake }
+        session.klarna = fake
     }
 
     private var initialSession: [String: Any] { F.session(klarnaOps: [F.op("expand-method")]) }

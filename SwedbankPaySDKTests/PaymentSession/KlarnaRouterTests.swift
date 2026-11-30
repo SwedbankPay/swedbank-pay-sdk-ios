@@ -47,13 +47,4 @@ final class KlarnaRouterTests: XCTestCase {
             XCTAssertFalse(router.isKlarnaOperation, "\(router)")
         }
     }
-
-    func testUnsupportedKlarnaAuthorizationFailsExplicitly() {
-        let done = expectation(description: "completion")
-        UnsupportedKlarnaAuthorization().authorize(clientToken: "token", expectations: []) { result in
-            XCTAssertEqual(result, .failed(errorCode: "KlarnaNotSupported"))
-            done.fulfill()
-        }
-        wait(for: [done], timeout: 1)
-    }
 }

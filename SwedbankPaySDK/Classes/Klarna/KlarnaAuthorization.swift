@@ -15,37 +15,47 @@
 
 import Foundation
 
-/// Outcome of the native Klarna step (the `wallet-sdk` task under `accomplish-authentication`).
-enum KlarnaAuthorizationResult: Equatable {
-    /// Payer approved, an authorization token was present and any required finalization is done.
-    case approved
-    /// Payer explicitly cancelled.
-    case cancelled
-    /// Not approved, missing token, invalid input or provider error.
-    case failed(errorCode: String)
-}
-
-/// Runs the native Klarna view for a payment session.
+/// Runs the Klarna step of a native payment session: shows Klarna's view for a `ClientToken` and reports
+/// the outcome.
 ///
-/// The session hands over the validated `ClientToken` and the task's raw expectations, and gets
-/// exactly one result back. The authorization token never leaves the implementation
-/// (it is not sent to the Session API and must not be logged).
-protocol KlarnaAuthorizing: AnyObject {
-    func authorize(clientToken: String,
-                   expectations: [ExpectationModel],
-                   completion: @escaping (KlarnaAuthorizationResult) -> Void)
+/// Implemented by the optional `SwedbankPaySDKKlarna` add-on. Set an instance on
+/// `SwedbankPaySDK.SwedbankPayPaymentSession.klarna` before fetching the session; without it, Klarna is not
+/// offered as an available instrument.
+///
+/// - `authorize(_:completion:)` is called on the main queue. Call `completion` exactly once per call, on the
+///   main queue. Results after `cancel()`, or a second result for the same call, are ignored.
+/// - `cancel()` tears down any Klarna UI shown for the current call.
+/// - Never log the ClientToken or Klarna's authorization token.
+public protocol SwedbankPaySDKKlarnaAuthorizing: AnyObject {
+    func authorize(_ request: SwedbankPaySDK.KlarnaAuthorizationRequest,
+                   completion: @escaping (SwedbankPaySDK.KlarnaAuthorizationResult) -> Void)
 
-    /// Tears down any presented Klarna UI. Results delivered after this are ignored by the session.
     func cancel()
 }
 
-/// Placeholder until the Klarna Mobile SDK view is integrated: fails explicitly.
-final class UnsupportedKlarnaAuthorization: KlarnaAuthorizing {
-    func authorize(clientToken: String,
-                   expectations: [ExpectationModel],
-                   completion: @escaping (KlarnaAuthorizationResult) -> Void) {
-        completion(.failed(errorCode: "KlarnaNotSupported"))
+public extension SwedbankPaySDK {
+    /// What the Klarna step needs to start Klarna's view.
+    struct KlarnaAuthorizationRequest {
+        /// Klarna Payments client token from the session's `wallet-sdk` task. A credential: never log it.
+        public let clientToken: String
+        /// Where Klarna returns to after an external app or browser hand-over: the order's `paymentUrl`.
+        /// `nil` when the order has none.
+        public let returnURL: URL?
+
+        init(clientToken: String, returnURL: URL?) {
+            self.clientToken = clientToken
+            self.returnURL = returnURL
+        }
     }
 
-    func cancel() {}
+    /// Outcome of the Klarna step.
+    enum KlarnaAuthorizationResult: Equatable {
+        /// The payer approved, Klarna returned an authorization token and any required finalization is done.
+        case approved
+        /// The payer cancelled or Klarna did not approve.
+        case cancelled
+        /// Klarna or its setup failed. `errorCode` is a short code sent to Swedbank Pay — never a provider
+        /// message or a token.
+        case failed(errorCode: String)
+    }
 }

@@ -92,8 +92,12 @@ public extension SwedbankPaySDK {
         private var notificationUrl: String? = nil
         private var applePayAuthorization: SwedbankPayAuthorization?
 
-        /// Creates the handler for the native Klarna step. Replaced in tests.
-        internal var makeKlarnaAuthorization: () -> KlarnaAuthorizing = { UnsupportedKlarnaAuthorization() }
+        /// Runs the Klarna step, provided by the optional `SwedbankPaySDKKlarna` add-on.
+        ///
+        /// Set it before fetching the session. When it's `nil`, Klarna is not reported as an available
+        /// instrument and `makeNativePaymentAttempt(instrument: .klarna)` is an
+        /// `internalInconsistencyError`.
+        public var klarna: SwedbankPaySDKKlarnaAuthorizing?
 
         /// Progress of an ongoing Klarna attempt (ESY-9014). `nil` when no Klarna attempt is ongoing.
         enum KlarnaAttemptState {
@@ -103,7 +107,9 @@ public extension SwedbankPaySDK {
             case taskCompleted  // handler approved; following accomplish-authentication / create-authorization
         }
         private var klarnaAttempt: KlarnaAttemptState? = nil
-        private var klarnaAuthorization: KlarnaAuthorizing? = nil
+        private var klarnaAuthorization: SwedbankPaySDKKlarnaAuthorizing? = nil
+        /// Identifies the current hand-off; results carrying another ID are from an earlier attempt.
+        private var klarnaHandOffID: UUID? = nil
         private var klarnaAccomplishAuthentication: OperationOutputModel? = nil
         /// Klarna steps followed in this attempt, steps followed a second time, and the step whose
         /// last request had an uncertain result (it may be followed once more if re-advertised).
@@ -607,7 +613,7 @@ public extension SwedbankPaySDK {
                       !clientToken.isEmpty {
                 // Klarna attempt: the wallet-sdk task carries the ClientToken for the native Klarna view
 
-                startKlarnaAuthorization(accomplishAuthenticationOperation: accomplishAuthentication, task: walletSdk, clientToken: clientToken)
+                startKlarnaAuthorization(accomplishAuthenticationOperation: accomplishAuthentication, clientToken: clientToken)
             } else if klarnaAttempt == .started || klarnaAttempt == .expanded,
                       let accomplishAuthentication = operations.firstOperation(withRel: .accomplishAuthentication),
                       accomplishAuthentication.firstTask(withRel: .walletSdk) != nil {
@@ -910,6 +916,7 @@ public extension SwedbankPaySDK {
         private func resetKlarnaAttempt() {
             klarnaAttempt = nil
             klarnaAuthorization = nil
+            klarnaHandOffID = nil
             klarnaAccomplishAuthentication = nil
             klarnaFollowedRels = []
             klarnaRefollowedRels = []
@@ -995,28 +1002,32 @@ public extension SwedbankPaySDK {
             }
         }
 
-        private func startKlarnaAuthorization(accomplishAuthenticationOperation: OperationOutputModel, task: IntegrationTask, clientToken: String) {
-            let authorization = makeKlarnaAuthorization()
+        private func startKlarnaAuthorization(accomplishAuthenticationOperation: OperationOutputModel, clientToken: String) {
+            guard let authorization = klarna else {
+                // The app removed the Klarna add-on after starting the attempt
+                failKlarnaAttempt(problemType: .technicalError, errorCode: "KlarnaNotAvailable")
+                return
+            }
+            let handOffID = UUID()
 
             klarnaAttempt = .taskHandedOff
-            klarnaAuthorization = authorization
+            klarnaAuthorization = authorization // kept for this attempt even if the app clears `klarna`
+            klarnaHandOffID = handOffID
             klarnaAccomplishAuthentication = accomplishAuthenticationOperation
             instrument = nil // the rest of the attempt is driven by klarnaAttempt
 
+            let request = SwedbankPaySDK.KlarnaAuthorizationRequest(clientToken: clientToken, returnURL: orderInfo?.paymentUrl)
             DispatchQueue.main.async {
-                authorization.authorize(clientToken: clientToken, expectations: task.expects ?? []) { [weak self, weak authorization] result in
-                    guard let authorization else {
-                        return
-                    }
-                    self?.klarnaAuthorizationFinished(result, from: authorization)
+                authorization.authorize(request) { [weak self] result in
+                    self?.klarnaAuthorizationFinished(result, handOffID: handOffID)
                 }
             }
         }
 
-        private func klarnaAuthorizationFinished(_ result: KlarnaAuthorizationResult, from authorization: KlarnaAuthorizing) {
-            // Act on the first result of the current handler only; duplicate or stale callbacks are ignored
+        private func klarnaAuthorizationFinished(_ result: SwedbankPaySDK.KlarnaAuthorizationResult, handOffID: UUID) {
+            // Act on the first result of the current hand-off only; duplicate or stale callbacks are ignored
             guard klarnaAttempt == .taskHandedOff,
-                  klarnaAuthorization === authorization,
+                  klarnaHandOffID == handOffID,
                   let accomplishAuthentication = klarnaAccomplishAuthentication else {
                 return
             }
@@ -1026,6 +1037,7 @@ public extension SwedbankPaySDK {
                 // wallet-sdk task completed: follow the parent accomplish-authentication, bodyless
                 klarnaAttempt = .taskCompleted
                 klarnaAuthorization = nil
+                klarnaHandOffID = nil
                 followKlarnaStep(router: .accomplishAuthentication, operation: accomplishAuthentication)
             case .cancelled:
                 failKlarnaAttempt(problemType: .userCancelled, errorCode: nil)

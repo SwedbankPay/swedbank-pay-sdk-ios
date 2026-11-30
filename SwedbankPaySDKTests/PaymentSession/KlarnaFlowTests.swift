@@ -12,7 +12,7 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
     override func setUp() {
         super.setUp()
         fake = FakeKlarnaAuthorization()
-        session.makeKlarnaAuthorization = { [unowned self] in self.fake }
+        session.klarna = fake
     }
 
     private func startKlarnaSession() {
@@ -51,6 +51,20 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
         for rel in ["prepare-authentication", "accomplish-authentication", "create-authorization"] {
             XCTAssertNil(body(ofPost: rel), "\(rel) must be bodyless")
         }
+    }
+
+    func testRequestCarriesClientTokenAndOrderPaymentUrl() {
+        startKlarnaSession()
+        stubUpToWalletSdkTask()
+        stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        fake.autoResult = .approved
+
+        let complete = delegate.expect("complete")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertEqual(fake.receivedRequests.last?.clientToken, "tok")
+        XCTAssertEqual(fake.receivedRequests.last?.returnURL, URL(string: "swedbankexample://payment/"))
     }
 
     func testAbsentStepStopsSequence() {
