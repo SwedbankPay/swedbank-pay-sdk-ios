@@ -124,6 +124,33 @@ final class KlarnaLifecycleTests: PaymentSessionTestCase {
         assertRetiredAsUserCancelled()
     }
 
+    func testRetiringDuringHandOffDismissesKlarnaView() {
+        startAndHandOff()
+        XCTAssertEqual(delegate.events.filter { $0 == "showKlarna" }.count, 1)
+
+        let problemShown = delegate.expect("sessionProblem")
+        session.makeNativePaymentAttempt(instrument: .swish(msisdn: "46700000000"))
+        wait(for: [problemShown], timeout: timeout)
+        settle()
+
+        XCTAssertEqual(delegate.events.filter { $0 == "dismissKlarna" }.count, 1)
+        XCTAssertEqual(fake.cancelCallCount, 1)
+        XCTAssertEqual(delegate.offMainKlarnaCallbacks, 0)
+    }
+
+    func testResultDeliveredOffMainIsHandled() {
+        startAndHandOff()
+        stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+
+        let complete = delegate.expect("complete")
+        DispatchQueue.global().async { self.fake.complete(.approved) }
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertEqual(posts().filter { $0 == "accomplish-authentication" }.count, 1)
+        XCTAssertEqual(delegate.events.filter { $0 == "dismissKlarna" }.count, 1)
+        XCTAssertEqual(delegate.offMainKlarnaCallbacks, 0)
+    }
+
     func testWebControllerDuringHandOffRetiresKlarnaAttempt() {
         startAndHandOff()
 

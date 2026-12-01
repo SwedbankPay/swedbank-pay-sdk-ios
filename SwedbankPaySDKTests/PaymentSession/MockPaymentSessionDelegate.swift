@@ -11,6 +11,8 @@ final class MockPaymentSessionDelegate: SwedbankPaySDKPaymentSessionDelegate {
 
     private(set) var fetchedInstruments: [SwedbankPaySDK.AvailableInstrument]?
     private(set) var lastSdkProblem: SwedbankPaySDK.PaymentSessionProblem?
+    /// Klarna show/dismiss callbacks that arrived off the main thread.
+    private(set) var offMainKlarnaCallbacks = 0
 
     var events: [String] {
         lock.lock(); defer { lock.unlock() }
@@ -55,5 +57,15 @@ final class MockPaymentSessionDelegate: SwedbankPaySDKPaymentSessionDelegate {
 
     func show3DSecureViewController(viewController: UIViewController) { record("show3DS") }
     func dismiss3DSecureViewController() { record("dismiss3DS") }
+    func showKlarnaViewController(viewController: UIViewController) { recordKlarna("showKlarna") }
+    func dismissKlarnaViewController() { recordKlarna("dismissKlarna") }
+
+    private func recordKlarna(_ event: String) {
+        if !Thread.isMainThread {
+            lock.lock(); offMainKlarnaCallbacks += 1; lock.unlock()
+        }
+        record(event)
+    }
+
     func showSwedbankPaySDKController(viewController: SwedbankPaySDKController) { record("showSDKController") }
 }

@@ -53,6 +53,28 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
         }
     }
 
+    func testKlarnaViewIsShownThenDismissedOnApproval() {
+        startKlarnaSession()
+        stubUpToWalletSdkTask()
+        stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        fake.autoResult = .approved
+
+        let complete = delegate.expect("complete")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [complete], timeout: timeout)
+
+        let events = delegate.events
+        XCTAssertEqual(events.filter { $0 == "showKlarna" }.count, 1)
+        XCTAssertEqual(events.filter { $0 == "dismissKlarna" }.count, 1)
+        if let show = events.firstIndex(of: "showKlarna"),
+           let dismiss = events.firstIndex(of: "dismissKlarna"),
+           let complete = events.firstIndex(of: "complete") {
+            XCTAssertLessThan(show, dismiss)
+            XCTAssertLessThan(dismiss, complete)
+        }
+        XCTAssertEqual(delegate.offMainKlarnaCallbacks, 0)
+    }
+
     func testRequestCarriesClientTokenAndOrderPaymentUrl() {
         startKlarnaSession()
         stubUpToWalletSdkTask()

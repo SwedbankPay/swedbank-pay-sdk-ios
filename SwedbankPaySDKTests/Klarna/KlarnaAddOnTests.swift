@@ -8,7 +8,7 @@ final class KlarnaAddOnTests: PaymentSessionTestCase {
 
     func testPlaceholderFailsWithKlarnaNotSupported() {
         let done = expectation(description: "completion")
-        SwedbankPaySDK.KlarnaAuthorization().authorize(.init(clientToken: "token", returnURL: nil)) { result in
+        SwedbankPaySDK.KlarnaAuthorization().authorize(.init(clientToken: "token", returnURL: nil), show: { _ in }) { result in
             XCTAssertEqual(result, .failed(errorCode: "KlarnaNotSupported"))
             done.fulfill()
         }

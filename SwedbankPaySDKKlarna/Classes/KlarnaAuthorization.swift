@@ -14,6 +14,7 @@
 // limitations under the License.
 
 import Foundation
+import UIKit
 import SwedbankPaySDK
 
 public extension SwedbankPaySDK {
@@ -29,6 +30,7 @@ public extension SwedbankPaySDK {
         public init() {}
 
         public func authorize(_ request: SwedbankPaySDK.KlarnaAuthorizationRequest,
+                              show: @escaping (UIViewController) -> Void,
                               completion: @escaping (SwedbankPaySDK.KlarnaAuthorizationResult) -> Void) {
             completion(.failed(errorCode: "KlarnaNotSupported"))
         }

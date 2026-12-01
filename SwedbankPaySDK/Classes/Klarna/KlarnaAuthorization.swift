@@ -14,6 +14,7 @@
 // limitations under the License.
 
 import Foundation
+import UIKit
 
 /// Runs the Klarna step of a native payment session: shows Klarna's view for a `ClientToken` and reports
 /// the outcome.
@@ -22,20 +23,25 @@ import Foundation
 /// `SwedbankPaySDK.SwedbankPayPaymentSession.klarna` before fetching the session; without it, Klarna is not
 /// offered as an available instrument.
 ///
-/// - `authorize(_:completion:)` is called on the main queue. Call `completion` exactly once per call, on the
-///   main queue. Results after `cancel()`, or a second result for the same call, are ignored.
-/// - `cancel()` tears down any Klarna UI shown for the current call.
+/// - Use one instance per session; the session runs at most one call at a time.
+/// - `authorize(_:show:completion:)` is called on the main queue. Pass Klarna's view controller to `show`
+///   (the session asks its delegate to present it with `showKlarnaViewController(viewController:)` and to
+///   dismiss it when the step ends). Call `completion` exactly once per call, on the main queue, and release
+///   the view controller after completing. Results after `cancel()`, or a second result for the same call,
+///   are ignored.
+/// - `cancel()` ends the running call: stop listening to Klarna and drop its completion.
 /// - Never log the ClientToken or Klarna's authorization token.
 public protocol SwedbankPaySDKKlarnaAuthorizing: AnyObject {
     func authorize(_ request: SwedbankPaySDK.KlarnaAuthorizationRequest,
+                   show: @escaping (UIViewController) -> Void,
                    completion: @escaping (SwedbankPaySDK.KlarnaAuthorizationResult) -> Void)
 
     func cancel()
 }
 
 public extension SwedbankPaySDK {
-    /// What the Klarna step needs to start Klarna's view.
-    struct KlarnaAuthorizationRequest {
+    /// What the Klarna step needs to start Klarna's view. Its descriptions never include the ClientToken.
+    struct KlarnaAuthorizationRequest: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
         /// Klarna Payments client token from the session's `wallet-sdk` task. A credential: never log it.
         public let clientToken: String
         /// Where Klarna returns to after an external app or browser hand-over: the order's `paymentUrl`.
@@ -45,6 +51,16 @@ public extension SwedbankPaySDK {
         init(clientToken: String, returnURL: URL?) {
             self.clientToken = clientToken
             self.returnURL = returnURL
+        }
+
+        public var description: String {
+            "KlarnaAuthorizationRequest(clientToken: <redacted>, returnURL: \(returnURL.map(\.absoluteString) ?? "nil"))"
+        }
+
+        public var debugDescription: String { description }
+
+        public var customMirror: Mirror {
+            Mirror(self, children: ["clientToken": "<redacted>", "returnURL": returnURL as Any])
         }
     }
 

@@ -50,6 +50,25 @@ public protocol SwedbankPaySDKPaymentSessionDelegate: AnyObject {
     func dismiss3DSecureViewController()
 
     func showSwedbankPaySDKController(viewController: SwedbankPaySDKController)
+
+    /// Called when the Klarna view needs to be presented, during a native Klarna attempt.
+    ///
+    /// Required when `SwedbankPayPaymentSession.klarna` is set (the `SwedbankPaySDKKlarna` add-on): without
+    /// it the payer never sees Klarna. Present the view controller modally, full screen.
+    ///
+    /// - parameter viewController: The UIViewController with Klarna's view.
+    func showKlarnaViewController(viewController: UIViewController)
+
+    /// Called when the Klarna view can be dismissed: the Klarna step has ended or the attempt was retired.
+    func dismissKlarnaViewController()
+}
+
+public extension SwedbankPaySDKPaymentSessionDelegate {
+    /// Default: does nothing. Implement it when using the `SwedbankPaySDKKlarna` add-on.
+    func showKlarnaViewController(viewController: UIViewController) {}
+
+    /// Default: does nothing. Implement it when using the `SwedbankPaySDKKlarna` add-on.
+    func dismissKlarnaViewController() {}
 }
 
 public extension SwedbankPaySDK {
@@ -111,6 +130,8 @@ public extension SwedbankPaySDK {
         /// Identifies the current hand-off; results carrying another ID are from an earlier attempt.
         private var klarnaHandOffID: UUID? = nil
         private var klarnaAccomplishAuthentication: OperationOutputModel? = nil
+        /// Whether the delegate was asked to show the current hand-off's Klarna view.
+        private var klarnaViewShown = false
         /// Klarna steps followed in this attempt, steps followed a second time, and the step whose
         /// last request had an uncertain result (it may be followed once more if re-advertised).
         private var klarnaFollowedRels: Set<OperationRel> = []
@@ -930,6 +951,7 @@ public extension SwedbankPaySDK {
             klarnaAuthorization = nil
             klarnaHandOffID = nil
             klarnaAccomplishAuthentication = nil
+            klarnaViewShown = false
             klarnaFollowedRels = []
             klarnaRefollowedRels = []
             klarnaUncertainRel = nil
@@ -946,6 +968,7 @@ public extension SwedbankPaySDK {
             }
 
             if state == .taskHandedOff {
+                dismissKlarnaViewIfShown()
                 let authorization = klarnaAuthorization
                 DispatchQueue.main.async {
                     authorization?.cancel()
@@ -1030,19 +1053,62 @@ public extension SwedbankPaySDK {
 
             let request = SwedbankPaySDK.KlarnaAuthorizationRequest(clientToken: clientToken, returnURL: orderInfo?.paymentUrl)
             DispatchQueue.main.async {
-                authorization.authorize(request) { [weak self] result in
+                authorization.authorize(request, show: { [weak self] viewController in
+                    self?.showKlarnaView(viewController, handOffID: handOffID)
+                }, completion: { [weak self] result in
                     self?.klarnaAuthorizationFinished(result, handOffID: handOffID)
-                }
+                })
+            }
+        }
+
+        /// Asks the delegate to show the add-on's Klarna view, once per hand-off and only while it's current.
+        private func showKlarnaView(_ viewController: UIViewController, handOffID: UUID) {
+            guard Thread.isMainThread else {
+                DispatchQueue.main.async { self.showKlarnaView(viewController, handOffID: handOffID) }
+                return
+            }
+            guard klarnaAttempt == .taskHandedOff, klarnaHandOffID == handOffID, !klarnaViewShown else {
+                return
+            }
+
+            klarnaViewShown = true
+            delegate?.showKlarnaViewController(viewController: viewController)
+
+            BeaconService.shared.log(type: .sdkCallbackInvoked(name: "showKlarnaViewController",
+                                                               succeeded: delegate != nil,
+                                                               values: nil))
+        }
+
+        /// Asks the delegate to dismiss the Klarna view, if it was asked to show it for this hand-off.
+        private func dismissKlarnaViewIfShown() {
+            guard klarnaViewShown else {
+                return
+            }
+            klarnaViewShown = false
+
+            DispatchQueue.main.async {
+                self.delegate?.dismissKlarnaViewController()
+
+                BeaconService.shared.log(type: .sdkCallbackInvoked(name: "dismissKlarnaViewController",
+                                                                   succeeded: self.delegate != nil,
+                                                                   values: nil))
             }
         }
 
         private func klarnaAuthorizationFinished(_ result: SwedbankPaySDK.KlarnaAuthorizationResult, handOffID: UUID) {
+            guard Thread.isMainThread else {
+                // The add-on should deliver on main; hop there so a result is handled the same way from any thread
+                DispatchQueue.main.async { self.klarnaAuthorizationFinished(result, handOffID: handOffID) }
+                return
+            }
             // Act on the first result of the current hand-off only; duplicate or stale callbacks are ignored
             guard klarnaAttempt == .taskHandedOff,
                   klarnaHandOffID == handOffID,
                   let accomplishAuthentication = klarnaAccomplishAuthentication else {
                 return
             }
+
+            dismissKlarnaViewIfShown()
 
             switch result {
             case .approved:
