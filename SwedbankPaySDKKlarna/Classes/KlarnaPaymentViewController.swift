@@ -57,6 +57,11 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
                                                            target: self,
                                                            action: #selector(closeTapped))
 
+        // Klarna's console output (every bridge message, stored identifiers, session IDs) only goes quiet with the
+        // global setting, called before the view is created; the per-view loggingLevel below had no effect on device
+        // (2.17.0). The global one is deprecated: replace it once Klarna names the supported way.
+        KlarnaMobileSDKCommon.setLoggingLevel(.error)
+
         let paymentView: KlarnaPaymentView
         if let returnURL = request.returnURL {
             paymentView = KlarnaPaymentView(category: Self.category, returnUrl: returnURL, eventListener: self)
