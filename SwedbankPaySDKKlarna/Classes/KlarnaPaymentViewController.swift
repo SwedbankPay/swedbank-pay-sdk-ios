@@ -115,11 +115,13 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
     func klarnaLoadedPaymentReview(paymentView: KlarnaPaymentView) {}
 
     func klarnaAuthorized(paymentView: KlarnaPaymentView, approved: Bool, authToken: String?, finalizeRequired: Bool) {
-        if approved && finalizeRequired {
-            // Auto-finalize was requested, so Klarna should not ask for a separate finalize step
-            report(.failed(name: "FinalizeRequired"))
-        } else {
-            report(.authorized(approved: approved, hasToken: authToken?.isEmpty == false))
+        switch klarnaStepAfterAuthorized(approved: approved,
+                                          hasToken: authToken?.isEmpty == false,
+                                          finalizeRequired: finalizeRequired) {
+        case .finalise:
+            paymentView.finalise()
+        case .report(let event):
+            report(event)
         }
     }
 

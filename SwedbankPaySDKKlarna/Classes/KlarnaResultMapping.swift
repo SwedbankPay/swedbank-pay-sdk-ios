@@ -40,3 +40,19 @@ func klarnaResult(for event: KlarnaEvent) -> SwedbankPaySDK.KlarnaAuthorizationR
         return .failed(errorCode: "Klarna" + name)
     }
 }
+
+/// What to do after Klarna's `authorize` answered.
+enum KlarnaStepAfterAuthorized: Equatable {
+    /// Klarna needs a separate finalization: call `finalise` and wait for its answer.
+    case finalise
+    /// The step ends with this event.
+    case report(KlarnaEvent)
+}
+
+/// As on Android: an approved authorization that still needs finalization is finalised before the step ends.
+func klarnaStepAfterAuthorized(approved: Bool, hasToken: Bool, finalizeRequired: Bool) -> KlarnaStepAfterAuthorized {
+    if approved && finalizeRequired {
+        return .finalise
+    }
+    return .report(.authorized(approved: approved, hasToken: hasToken))
+}

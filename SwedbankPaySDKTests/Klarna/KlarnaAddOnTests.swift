@@ -29,6 +29,22 @@ final class KlarnaAddOnTests: PaymentSessionTestCase {
                        .failed(errorCode: "KlarnaInvalidClientTokenError"))
     }
 
+    // MARK: - After Klarna's authorize
+
+    func testApprovedNeedingFinalizationFinalisesFirst() {
+        XCTAssertEqual(klarnaStepAfterAuthorized(approved: true, hasToken: true, finalizeRequired: true), .finalise)
+    }
+
+    func testApprovedWithoutFinalizationReportsAuthorized() {
+        XCTAssertEqual(klarnaStepAfterAuthorized(approved: true, hasToken: true, finalizeRequired: false),
+                       .report(.authorized(approved: true, hasToken: true)))
+    }
+
+    func testNotApprovedIsReportedEvenIfFinalizationIsFlagged() {
+        XCTAssertEqual(klarnaStepAfterAuthorized(approved: false, hasToken: false, finalizeRequired: true),
+                       .report(.authorized(approved: false, hasToken: false)))
+    }
+
     func testSessionWithAddOnReportsKlarna() {
         session.klarna = SwedbankPaySDK.KlarnaAuthorization()
         startSession(F.session(klarnaOps: [F.op("expand-method")]))
