@@ -73,6 +73,17 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
         view.addSubview(scrollView)
         scrollView.addSubview(paymentView)
 
+        // Klarna loads for a moment and then covers this screen with its own window; show that something is happening
+        let activityIndicator: UIActivityIndicatorView
+        if #available(iOS 13.0, *) {
+            activityIndicator = UIActivityIndicatorView(style: .large)
+        } else {
+            activityIndicator = UIActivityIndicatorView(style: .gray)
+        }
+        activityIndicator.translatesAutoresizingMaskIntoConstraints = false
+        activityIndicator.startAnimating()
+        view.addSubview(activityIndicator)
+
         let height = paymentView.heightAnchor.constraint(equalToConstant: 0)
         paymentViewHeight = height
         let guide = view.safeAreaLayoutGuide
@@ -86,7 +97,9 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
             paymentView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
             paymentView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
             paymentView.widthAnchor.constraint(equalTo: scrollView.widthAnchor),
-            height
+            height,
+            activityIndicator.centerXAnchor.constraint(equalTo: guide.centerXAnchor),
+            activityIndicator.centerYAnchor.constraint(equalTo: guide.centerYAnchor)
         ])
 
         paymentView.initialize(clientToken: request.clientToken)
