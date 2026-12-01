@@ -72,6 +72,29 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
         XCTAssertNil(body(ofPost: "finalize-payment-attempt"), "finalize-payment-attempt must be bodyless")
     }
 
+    func testFinalizePaymentAttemptAdvertisedOnRootIsFollowed() {
+        startKlarnaSession()
+        stubUpToWalletSdkTask()
+        stub("accomplish-authentication", F.session(root: [F.op("create-authorization", next: true)]))
+        stub("create-authorization", F.session(root: [F.op("finalize-payment-attempt", next: true)]))
+        stub("finalize-payment-attempt", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        fake.autoResult = .approved
+
+        let complete = delegate.expect("complete")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertEqual(posts().last, "finalize-payment-attempt")
+    }
+
+    func testFinalizePaymentAttemptWithoutKlarnaAttemptIsNotFollowed() {
+        startSession(F.session(root: [F.op("finalize-payment-attempt", next: true)],
+                               klarnaOps: [F.op("expand-method")]))
+        settle()
+
+        XCTAssertEqual(posts(), [])
+    }
+
     func testKlarnaViewIsShownThenDismissedOnApproval() {
         startKlarnaSession()
         stubUpToWalletSdkTask()
