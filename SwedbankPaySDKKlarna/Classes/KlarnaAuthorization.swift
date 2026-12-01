@@ -18,23 +18,52 @@ import UIKit
 import SwedbankPaySDK
 
 public extension SwedbankPaySDK {
-    /// Runs the Klarna step of a native payment session.
+    /// Runs the Klarna step of a native payment session with Klarna's payment view.
     ///
-    /// Set an instance on the session to offer Klarna:
+    /// Set an instance on the session to offer Klarna, and implement the session delegate's
+    /// `showKlarnaViewController(viewController:)` and `dismissKlarnaViewController()`:
     /// ```
     /// session.klarna = SwedbankPaySDK.KlarnaAuthorization()
     /// ```
-    ///
-    /// Placeholder until Klarna's Mobile SDK is added: every attempt fails with `KlarnaNotSupported`.
+    /// Use one instance per session.
     final class KlarnaAuthorization: SwedbankPaySDKKlarnaAuthorizing {
+        private var current: KlarnaPaymentViewController?
+        private var completion: ((SwedbankPaySDK.KlarnaAuthorizationResult) -> Void)?
+
         public init() {}
 
         public func authorize(_ request: SwedbankPaySDK.KlarnaAuthorizationRequest,
                               show: @escaping (UIViewController) -> Void,
                               completion: @escaping (SwedbankPaySDK.KlarnaAuthorizationResult) -> Void) {
-            completion(.failed(errorCode: "KlarnaNotSupported"))
+            cancel()
+
+            let content = KlarnaPaymentViewController(request: request) { [weak self] event in
+                self?.finish(with: klarnaResult(for: event))
+            }
+            current = content
+            self.completion = completion
+
+            let navigationController = UINavigationController(rootViewController: content)
+            navigationController.modalPresentationStyle = .fullScreen
+            if #available(iOS 13.0, *) {
+                navigationController.isModalInPresentation = true // Cancel is the only way out
+            }
+            show(navigationController)
         }
 
-        public func cancel() {}
+        public func cancel() {
+            current?.stopListening()
+            current = nil
+            completion = nil
+        }
+
+        private func finish(with result: SwedbankPaySDK.KlarnaAuthorizationResult) {
+            guard let completion else {
+                return
+            }
+            current = nil
+            self.completion = nil
+            completion(result)
+        }
     }
 }

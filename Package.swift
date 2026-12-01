@@ -28,6 +28,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/Alamofire/Alamofire.git", .upToNextMajor(from: "5.5.0")),
         .package(url: "https://github.com/apple/swift-docc-plugin", .upToNextMajor(from: "1.0.0")),
+        .package(url: "https://github.com/klarna/klarna-mobile-sdk-ios", .exact("2.17.0")),
     ],
     targets: [
         .target(
@@ -51,7 +52,8 @@ let package = Package(
         .target(
             name: "SwedbankPaySDKKlarna",
             dependencies: [
-                .target(name: "SwedbankPaySDK")
+                .target(name: "SwedbankPaySDK"),
+                .product(name: "KlarnaPayments", package: "klarna-mobile-sdk-ios")
             ],
             path: "SwedbankPaySDKKlarna",
             exclude: ["Info.plist"]

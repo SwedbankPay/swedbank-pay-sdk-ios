@@ -1052,10 +1052,10 @@ public extension SwedbankPaySDK {
             instrument = nil // the rest of the attempt is driven by klarnaAttempt
 
             let request = SwedbankPaySDK.KlarnaAuthorizationRequest(clientToken: clientToken, returnURL: orderInfo?.paymentUrl)
-            DispatchQueue.main.async {
-                authorization.authorize(request, show: { [weak self] viewController in
+            DispatchQueue.main.async { [weak self] in
+                authorization.authorize(request, show: { viewController in
                     self?.showKlarnaView(viewController, handOffID: handOffID)
-                }, completion: { [weak self] result in
+                }, completion: { result in
                     self?.klarnaAuthorizationFinished(result, handOffID: handOffID)
                 })
             }

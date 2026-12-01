@@ -1,0 +1,139 @@
+//
+// Copyright 2026 Swedbank AB
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import UIKit
+import KlarnaCore
+import KlarnaPayments
+import SwedbankPaySDK
+
+/// Hosts Klarna's payment view for one Klarna step and runs it like the Android SDK: initialize with the
+/// ClientToken → load → authorize (auto-finalize) at once. Reports the first event that ends the step.
+///
+/// Never logs the ClientToken or Klarna's authorization token.
+final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventListener {
+    private static let category = "klarna"
+
+    private let request: SwedbankPaySDK.KlarnaAuthorizationRequest
+    private var onEvent: ((KlarnaEvent) -> Void)?
+    private var paymentView: KlarnaPaymentView?
+    private var paymentViewHeight: NSLayoutConstraint?
+
+    init(request: SwedbankPaySDK.KlarnaAuthorizationRequest, onEvent: @escaping (KlarnaEvent) -> Void) {
+        self.request = request
+        self.onEvent = onEvent
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    /// Stops reporting events; the step has ended elsewhere.
+    func stopListening() {
+        onEvent = nil
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+
+        if #available(iOS 13.0, *) {
+            view.backgroundColor = .systemBackground
+        } else {
+            view.backgroundColor = .white
+        }
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel,
+                                                           target: self,
+                                                           action: #selector(closeTapped))
+
+        let paymentView: KlarnaPaymentView
+        if let returnURL = request.returnURL {
+            paymentView = KlarnaPaymentView(category: Self.category, returnUrl: returnURL, eventListener: self)
+        } else {
+            paymentView = KlarnaPaymentView(category: Self.category, eventListener: self)
+        }
+        self.paymentView = paymentView
+
+        let scrollView = UIScrollView()
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        paymentView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(scrollView)
+        scrollView.addSubview(paymentView)
+
+        let height = paymentView.heightAnchor.constraint(equalToConstant: 0)
+        paymentViewHeight = height
+        let guide = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: guide.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+            paymentView.topAnchor.constraint(equalTo: scrollView.topAnchor),
+            paymentView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
+            paymentView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
+            paymentView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
+            paymentView.widthAnchor.constraint(equalTo: scrollView.widthAnchor),
+            height
+        ])
+
+        paymentView.initialize(clientToken: request.clientToken)
+    }
+
+    @objc private func closeTapped() {
+        report(.closedByPayer)
+    }
+
+    private func report(_ event: KlarnaEvent) {
+        guard let onEvent else {
+            return
+        }
+        self.onEvent = nil
+        onEvent(event)
+    }
+
+    // MARK: - KlarnaPaymentEventListener
+
+    func klarnaInitialized(paymentView: KlarnaPaymentView) {
+        paymentView.load()
+    }
+
+    func klarnaLoaded(paymentView: KlarnaPaymentView) {
+        paymentView.authorize(autoFinalize: true)
+    }
+
+    func klarnaLoadedPaymentReview(paymentView: KlarnaPaymentView) {}
+
+    func klarnaAuthorized(paymentView: KlarnaPaymentView, approved: Bool, authToken: String?, finalizeRequired: Bool) {
+        if approved && finalizeRequired {
+            // Auto-finalize was requested, so Klarna should not ask for a separate finalize step
+            report(.failed(name: "FinalizeRequired"))
+        } else {
+            report(.authorized(approved: approved, hasToken: authToken?.isEmpty == false))
+        }
+    }
+
+    func klarnaReauthorized(paymentView: KlarnaPaymentView, approved: Bool, authToken: String?) {}
+
+    func klarnaFinalized(paymentView: KlarnaPaymentView, approved: Bool, authToken: String?) {
+        report(.authorized(approved: approved, hasToken: authToken?.isEmpty == false))
+    }
+
+    func klarnaResized(paymentView: KlarnaPaymentView, to newHeight: CGFloat) {
+        paymentViewHeight?.constant = newHeight
+    }
+
+    func klarnaFailed(inPaymentView paymentView: KlarnaPaymentView, withError error: KlarnaPaymentError) {
+        report(.failed(name: error.name))
+    }
+}

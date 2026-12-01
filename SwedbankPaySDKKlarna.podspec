@@ -17,6 +17,7 @@ session of the Swedbank Pay SDK.
   s.swift_versions = '5.0', '5.1'
   
   s.dependency 'SwedbankPaySDK', s.version.to_s
+  s.dependency 'KlarnaMobileSDK/KlarnaPayments', '2.17.0'
 
   s.source_files = 'SwedbankPaySDKKlarna/Classes/**/*'
 end
