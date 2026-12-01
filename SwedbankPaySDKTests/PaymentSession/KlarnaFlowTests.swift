@@ -53,6 +53,25 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
         }
     }
 
+    /// Stage (Android notes v2, 2026-12-01): after create-authorization the Klarna method advertises
+    /// finalize-payment-attempt (not in ESY-9014) as the last, bodyless step.
+    func testFinalizePaymentAttemptAfterCreateAuthorizationCompletesPayment() {
+        startKlarnaSession()
+        stubUpToWalletSdkTask()
+        stub("accomplish-authentication", F.session(root: [F.op("create-authorization", next: true)]))
+        stub("create-authorization", F.session(klarnaOps: [F.op("finalize-payment-attempt", next: true)]))
+        stub("finalize-payment-attempt", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        fake.autoResult = .approved
+
+        let complete = delegate.expect("complete")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertEqual(posts(), ["expand-method", "create-assessment", "prepare-authentication",
+                                 "accomplish-authentication", "create-authorization", "finalize-payment-attempt"])
+        XCTAssertNil(body(ofPost: "finalize-payment-attempt"), "finalize-payment-attempt must be bodyless")
+    }
+
     func testKlarnaViewIsShownThenDismissedOnApproval() {
         startKlarnaSession()
         stubUpToWalletSdkTask()

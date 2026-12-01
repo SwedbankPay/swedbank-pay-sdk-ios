@@ -123,7 +123,7 @@ public extension SwedbankPaySDK {
             case started        // makeNativePaymentAttempt(.klarna) called, expand-method not yet followed
             case expanded       // expand-method followed
             case taskHandedOff  // wallet-sdk task handed to the Klarna handler, waiting for its result
-            case taskCompleted  // handler approved; following accomplish-authentication / create-authorization
+            case taskCompleted  // handler approved; following accomplish-authentication / create-authorization / finalize-payment-attempt
         }
         private var klarnaAttempt: KlarnaAttemptState? = nil
         private var klarnaAuthorization: SwedbankPaySDKKlarnaAuthorizing? = nil
@@ -666,6 +666,13 @@ public extension SwedbankPaySDK {
                 // Klarna attempt approved and accomplished: follow the advertised create-authorization (bodyless)
 
                 followKlarnaStep(router: .createAuthorization, operation: createAuthorization)
+            } else if klarnaAttempt == .taskCompleted,
+                      let finalizePaymentAttempt = operations.firstOperation(withRel: .finalizePaymentAttempt),
+                      mayFollowKlarnaStep(.finalizePaymentAttempt) {
+                // Klarna attempt authorized: follow the advertised finalize-payment-attempt (bodyless), the last
+                // step on stage (not in ESY-9014)
+
+                followKlarnaStep(router: .finalizePaymentAttempt, operation: finalizePaymentAttempt)
             } else if let instrument = self.instrument,
                       (paymentOutputModel.paymentSession.instrumentModePaymentMethod != nil && paymentOutputModel.paymentSession.instrumentModePaymentMethod != instrument.paymentMethod)
                         || !paymentOutputModel.paymentSession.allPaymentMethods.contains(where: {$0 == instrument.paymentMethod}),

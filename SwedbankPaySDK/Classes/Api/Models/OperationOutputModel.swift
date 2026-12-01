@@ -62,6 +62,7 @@ enum OperationRel: Codable, Equatable, Hashable {
     case prepareAuthentication
     case accomplishAuthentication
     case createAuthorization
+    case finalizePaymentAttempt
 
     case unknown(String)
 
@@ -88,6 +89,7 @@ enum OperationRel: Codable, Equatable, Hashable {
         case Self.prepareAuthentication.rawValue:       self = .prepareAuthentication
         case Self.accomplishAuthentication.rawValue:    self = .accomplishAuthentication
         case Self.createAuthorization.rawValue:         self = .createAuthorization
+        case Self.finalizePaymentAttempt.rawValue:      self = .finalizePaymentAttempt
         default:                                        self = .unknown(type)
         }
     }
@@ -117,6 +119,7 @@ enum OperationRel: Codable, Equatable, Hashable {
         case .prepareAuthentication:    "prepare-authentication"
         case .accomplishAuthentication: "accomplish-authentication"
         case .createAuthorization:      "create-authorization"
+        case .finalizePaymentAttempt:   "finalize-payment-attempt"
         case .unknown(let value):       value
         }
     }

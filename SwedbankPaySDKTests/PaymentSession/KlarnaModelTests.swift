@@ -29,7 +29,8 @@ final class KlarnaModelTests: XCTestCase {
             "create-assessment": .createAssessment,
             "prepare-authentication": .prepareAuthentication,
             "accomplish-authentication": .accomplishAuthentication,
-            "create-authorization": .createAuthorization
+            "create-authorization": .createAuthorization,
+            "finalize-payment-attempt": .finalizePaymentAttempt
         ]
         for (raw, rel) in expected {
             let decoded = try decode(OperationRel.self, raw)

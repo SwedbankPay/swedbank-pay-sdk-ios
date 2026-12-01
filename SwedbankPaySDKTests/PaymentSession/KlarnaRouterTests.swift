@@ -30,14 +30,15 @@ final class KlarnaRouterTests: XCTestCase {
     }
 
     func testOtherNewKlarnaRoutersAreBodyless() {
-        for router: EndpointRouter in [.prepareAuthentication, .accomplishAuthentication, .createAuthorization] {
+        for router: EndpointRouter in [.prepareAuthentication, .accomplishAuthentication, .createAuthorization,
+                                       .finalizePaymentAttempt] {
             XCTAssertNil(body(router), "\(router)")
         }
     }
 
     func testIsKlarnaOperation() {
         let klarna: [EndpointRouter] = [.expandMethod(instrument: .klarna), .createAssessment, .prepareAuthentication,
-                                        .accomplishAuthentication, .createAuthorization]
+                                        .accomplishAuthentication, .createAuthorization, .finalizePaymentAttempt]
         for router in klarna {
             XCTAssertTrue(router.isKlarnaOperation, "\(router)")
         }

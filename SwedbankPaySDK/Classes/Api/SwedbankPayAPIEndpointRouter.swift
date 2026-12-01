@@ -45,6 +45,7 @@ enum EndpointRouter {
     case prepareAuthentication
     case accomplishAuthentication
     case createAuthorization
+    case finalizePaymentAttempt // not in ESY-9014; advertised by stage after create-authorization
 }
 
 extension EndpointRouter {
@@ -56,7 +57,8 @@ extension EndpointRouter {
              .createAssessment,
              .prepareAuthentication,
              .accomplishAuthentication,
-             .createAuthorization:
+             .createAuthorization,
+             .finalizePaymentAttempt:
             return true
         default:
             return false
