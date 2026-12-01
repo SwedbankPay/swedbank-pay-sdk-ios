@@ -59,7 +59,8 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
 
         // Klarna's console output (every bridge message, stored identifiers, session IDs) only goes quiet with the
         // global setting, called before the view is created; the per-view loggingLevel below had no effect on device
-        // (2.17.0). The global one is deprecated: replace it once Klarna names the supported way.
+        // (2.17.0). The global one is deprecated: replace it once Klarna names the supported way. It is process-wide:
+        // it also applies to the host app's own Klarna views (see KlarnaAuthorization).
         KlarnaMobileSDKCommon.setLoggingLevel(.error)
 
         let paymentView: KlarnaPaymentView
@@ -68,7 +69,7 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
         } else {
             paymentView = KlarnaPaymentView(category: Self.category, eventListener: self)
         }
-        // Klarna's default output logs every bridge message, stored identifiers and session IDs; keep its errors only
+        // The supported per-component setting; kept for when Klarna honours it (it did not in 2.17.0, see above)
         paymentView.loggingLevel = .error
         self.paymentView = paymentView
 
@@ -78,7 +79,9 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
         view.addSubview(scrollView)
         scrollView.addSubview(paymentView)
 
-        // Klarna loads for a moment and then covers this screen with its own window; show that something is happening
+        // Klarna loads for a moment and then covers this screen with its own window; show that something is happening.
+        // It stays until the step ends (the session keeps working after Klarna's window closes), below Klarna's view
+        // so it never covers Klarna's content.
         let activityIndicator: UIActivityIndicatorView
         if #available(iOS 13.0, *) {
             activityIndicator = UIActivityIndicatorView(style: .large)
@@ -87,7 +90,7 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
         }
         activityIndicator.translatesAutoresizingMaskIntoConstraints = false
         activityIndicator.startAnimating()
-        view.addSubview(activityIndicator)
+        view.insertSubview(activityIndicator, belowSubview: scrollView)
 
         let height = paymentView.heightAnchor.constraint(equalToConstant: 0)
         paymentViewHeight = height

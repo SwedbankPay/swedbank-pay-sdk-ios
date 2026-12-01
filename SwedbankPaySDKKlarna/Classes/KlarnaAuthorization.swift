@@ -26,6 +26,9 @@ public extension SwedbankPaySDK {
     /// session.klarna = SwedbankPaySDK.KlarnaAuthorization()
     /// ```
     /// Use one instance per session.
+    ///
+    /// Showing Klarna's view sets Klarna Mobile SDK's process-wide logging level to `.error` (Klarna's default),
+    /// which also applies to any Klarna views your app shows itself.
     final class KlarnaAuthorization: SwedbankPaySDKKlarnaAuthorizing {
         private var current: KlarnaPaymentViewController?
         private var completion: ((SwedbankPaySDK.KlarnaAuthorizationResult) -> Void)?
