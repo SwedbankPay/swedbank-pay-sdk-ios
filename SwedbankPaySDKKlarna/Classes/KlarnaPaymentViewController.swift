@@ -63,6 +63,8 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
         } else {
             paymentView = KlarnaPaymentView(category: Self.category, eventListener: self)
         }
+        // Klarna's default output logs every bridge message, stored identifiers and session IDs; keep its errors only
+        paymentView.loggingLevel = .error
         self.paymentView = paymentView
 
         let scrollView = UIScrollView()
