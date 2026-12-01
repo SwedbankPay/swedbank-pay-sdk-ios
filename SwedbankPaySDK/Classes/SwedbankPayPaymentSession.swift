@@ -1064,6 +1064,14 @@ public extension SwedbankPaySDK {
                 return false
             }
 
+            if klarnaAttempt == .taskHandedOff {
+                // Klarna returns to the app on the payment URL while its view is up; the Klarna result, not a
+                // re-fetch, drives the session from here
+                BeaconService.shared.log(type: .clientAppCallback(values: ["callbackUrl": url.absoluteString]))
+
+                return true
+            }
+
             if let ongoingModel = ongoingModel {
                 if let operation = ongoingModel.paymentSession.allMethodOperations.firstOperation(withRel: .getPayment) {
                     makeRequest(router: .getPayment, operation: operation)

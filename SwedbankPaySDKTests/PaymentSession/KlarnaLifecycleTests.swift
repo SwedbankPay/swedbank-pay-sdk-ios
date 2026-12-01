@@ -219,4 +219,33 @@ final class KlarnaLifecycleTests: PaymentSessionTestCase {
 
         XCTAssertTrue(posts().contains("accomplish-authentication"))
     }
+
+    // MARK: - Return to the app during the Klarna step
+
+    func testPaymentUrlCallbackDuringHandOffDoesNotRefetchOrCancelKlarna() {
+        startSession(F.session(root: webOps, klarnaOps: [F.op("expand-method")]))
+        stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
+        stub("create-assessment", F.session(root: [F.op("prepare-authentication", next: true)]))
+        let handedOff = F.session(
+            root: [F.op("accomplish-authentication", next: true, tasks: [F.walletSdkTask(clientToken: "tok")])],
+            klarnaOps: [F.op("fail-payment-attempt"), F.op("get-payment", method: "GET")])
+        stub("prepare-authentication", handedOff)
+        stub("get-payment", handedOff)
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        waitForAuthorizeCount(1)
+        let requestsBefore = requests().count
+
+        // Klarna's return URL is the order's paymentUrl; the app forwards it like any other callback
+        let handled = SwedbankPaySDK.open(url: URL(string: "swedbankexample://payment/")!)
+        settle(2.5)
+
+        XCTAssertTrue(handled, "the payment URL is still claimed by the SDK")
+        XCTAssertEqual(requests().count, requestsBefore, "no re-fetch while the Klarna view is up")
+        XCTAssertEqual(fake.cancelCallCount, 0, "the payer's Klarna view must stay")
+
+        stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        let complete = delegate.expect("complete")
+        DispatchQueue.main.async { self.fake.complete(.approved) }
+        wait(for: [complete], timeout: timeout)
+    }
 }
