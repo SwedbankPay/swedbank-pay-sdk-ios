@@ -51,14 +51,16 @@ enum EndpointRouter {
 extension EndpointRouter {
     /// Operations in the Klarna sequence. These are never replayed automatically after an
     /// uncertain result; the session is re-fetched instead (ESY-9014).
+    ///
+    /// finalize-payment-attempt is left out: the backend team confirmed (2026-12-02) that it may be called more
+    /// than once and doesn't affect the transaction, so it is retried like an ordinary request.
     var isKlarnaOperation: Bool {
         switch self {
         case .expandMethod(instrument: .klarna),
              .createAssessment,
              .prepareAuthentication,
              .accomplishAuthentication,
-             .createAuthorization,
-             .finalizePaymentAttempt:
+             .createAuthorization:
             return true
         default:
             return false

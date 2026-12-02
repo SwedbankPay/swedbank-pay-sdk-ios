@@ -84,6 +84,57 @@ final class KlarnaRecoveryTests: PaymentSessionTestCase {
         XCTAssertEqual(posts().filter { $0 == "accomplish-authentication" }.count, 2, "retry must not replay the POST")
     }
 
+    /// Stubs the Klarna steps up to an advertised finalize-payment-attempt; the caller stubs finalize itself.
+    private func stubUpToFinalize() {
+        stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
+        stub("create-assessment", F.session(root: [F.op("prepare-authentication", next: true)]))
+        stub("prepare-authentication", accomplishSession)
+        stub("accomplish-authentication", F.session(root: [F.op("create-authorization", next: true)]))
+        stub("create-authorization", F.session(klarnaOps: [F.op("finalize-payment-attempt", next: true)]))
+    }
+
+    /// Backend (2026-12-02): finalize-payment-attempt may be called more than once and doesn't affect the
+    /// transaction, so a server error is retried like an ordinary request instead of re-fetching the session.
+    func testFinalizePaymentAttemptIsRetriedAutomaticallyOnServerError() {
+        start(recoveryResponses: [])
+        stubUpToFinalize()
+        stubSequence("finalize-payment-attempt", [
+            (500, serverError),
+            (200, F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        ])
+
+        let complete = delegate.expect("complete")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertEqual(posts().filter { $0 == "finalize-payment-attempt" }.count, 2)
+        XCTAssertEqual(requestLog().filter { $0 == "GET session" }.count, 1, "no recovery fetch for finalize")
+    }
+
+    func testRetryAfterFinalizePaymentAttemptFailureSendsItAgain() {
+        start(recoveryResponses: [])
+        stubUpToFinalize()
+        let badRequest: [String: Any] = ["type": "https://api.payex.com/psp/errordetail/inputerror",
+                                         "title": "Error in input data", "status": 400]
+        stubSequence("finalize-payment-attempt", [
+            (400, badRequest),
+            (200, F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        ])
+
+        let failed = delegate.expect("sdkProblem:paymentSessionAPIRequestFailed")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [failed], timeout: timeout)
+        guard case .paymentSessionAPIRequestFailed(_, let retry)? = delegate.lastSdkProblem else {
+            return XCTFail("expected paymentSessionAPIRequestFailed, got \(String(describing: delegate.lastSdkProblem))")
+        }
+
+        let complete = delegate.expect("complete")
+        DispatchQueue.main.async { retry?() }
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertEqual(posts().filter { $0 == "finalize-payment-attempt" }.count, 2, "retry must send finalize again")
+    }
+
     func testKlarnaOperationsDoNotAutoRetry() {
         typealias Session = SwedbankPaySDK.SwedbankPayPaymentSession
         XCTAssertFalse(Session.automaticRetry(for: .createAssessment, isRecovery: false))
@@ -91,5 +142,6 @@ final class KlarnaRecoveryTests: PaymentSessionTestCase {
         XCTAssertTrue(Session.automaticRetry(for: .expandMethod(instrument: .swish(msisdn: nil)), isRecovery: false))
         XCTAssertTrue(Session.automaticRetry(for: .getPayment, isRecovery: false))
         XCTAssertFalse(Session.automaticRetry(for: .getPayment, isRecovery: true))
+        XCTAssertTrue(Session.automaticRetry(for: .finalizePaymentAttempt, isRecovery: false), "finalize is safe to repeat")
     }
 }

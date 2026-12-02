@@ -38,12 +38,13 @@ final class KlarnaRouterTests: XCTestCase {
 
     func testIsKlarnaOperation() {
         let klarna: [EndpointRouter] = [.expandMethod(instrument: .klarna), .createAssessment, .prepareAuthentication,
-                                        .accomplishAuthentication, .createAuthorization, .finalizePaymentAttempt]
+                                        .accomplishAuthentication, .createAuthorization]
         for router in klarna {
             XCTAssertTrue(router.isKlarnaOperation, "\(router)")
         }
         let others: [EndpointRouter] = [.expandMethod(instrument: .swish(msisdn: nil)), .getPayment,
-                                        .failPaymentAttempt(problemType: .userCancelled, errorCode: nil), .preparePayment]
+                                        .failPaymentAttempt(problemType: .userCancelled, errorCode: nil), .preparePayment,
+                                        .finalizePaymentAttempt]
         for router in others {
             XCTAssertFalse(router.isKlarnaOperation, "\(router)")
         }
