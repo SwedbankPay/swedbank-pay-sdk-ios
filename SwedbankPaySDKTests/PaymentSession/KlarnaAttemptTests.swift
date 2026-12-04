@@ -10,10 +10,57 @@ final class KlarnaAttemptTests: XCTestCase {
         return try JSONDecoder().decode(PaymentOutputModel.self, from: data)
     }
 
+    private let accomplishAuthentication = OperationOutputModel(rel: .accomplishAuthentication, href: "mock://session.invalid/accomplish-authentication",
+                                                                method: "POST", next: true, tasks: nil, expects: nil)
+
+    private func handOff(id: UUID = UUID()) -> KlarnaAttempt.HandOff {
+        KlarnaAttempt.HandOff(id: id, authorization: FakeKlarnaAuthorization(), accomplishAuthentication: accomplishAuthentication)
+    }
+
+    /// An attempt brought to `phase` the way the session does it.
     private func attempt(_ phase: KlarnaAttempt.Phase) -> KlarnaAttempt {
         var attempt = KlarnaAttempt()
-        attempt.phase = phase
+        switch phase {
+        case .started:
+            break
+        case .expanded:
+            attempt.expand()
+        case .taskHandedOff:
+            attempt.expand()
+            attempt.startHandOff(handOff())
+        case .taskCompleted:
+            attempt.expand()
+            attempt.startHandOff(handOff())
+            attempt.completeHandOff()
+        }
         return attempt
+    }
+
+    func testHandOffIsKeptExactlyWhileHandedOff() {
+        let id = UUID()
+        var attempt = attempt(.expanded)
+        XCTAssertNil(attempt.handOff)
+
+        attempt.startHandOff(handOff(id: id))
+        XCTAssertEqual(attempt.phase, .taskHandedOff)
+        XCTAssertEqual(attempt.handOff?.id, id)
+
+        attempt.completeHandOff()
+        XCTAssertEqual(attempt.phase, .taskCompleted)
+        XCTAssertNil(attempt.handOff)
+    }
+
+    func testViewShownIsTrackedOnTheCurrentHandOff() {
+        var attempt = attempt(.expanded)
+        attempt.setViewShown(true)
+        XCTAssertNil(attempt.handOff, "no hand-off, nothing to mark")
+
+        attempt.startHandOff(handOff())
+        XCTAssertEqual(attempt.handOff?.viewShown, false)
+        attempt.setViewShown(true)
+        XCTAssertEqual(attempt.handOff?.viewShown, true)
+        attempt.setViewShown(false)
+        XCTAssertEqual(attempt.handOff?.viewShown, false)
     }
 
     private func followedRel(_ step: KlarnaStep?, file: StaticString = #filePath, line: UInt = #line) -> OperationRel? {

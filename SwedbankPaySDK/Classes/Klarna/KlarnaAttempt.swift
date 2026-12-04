@@ -53,8 +53,31 @@ struct KlarnaAttempt {
         var viewShown = false
     }
 
-    var phase: Phase = .started
-    var handOff: HandOff? = nil
+    /// Changed only by the methods below, so `handOff` is set exactly while the phase is `.taskHandedOff`.
+    private(set) var phase: Phase = .started
+    private(set) var handOff: HandOff? = nil
+
+    /// expand-method is being followed.
+    mutating func expand() {
+        phase = .expanded
+    }
+
+    /// The wallet-sdk task goes to the Klarna add-on.
+    mutating func startHandOff(_ handOff: HandOff) {
+        phase = .taskHandedOff
+        self.handOff = handOff
+    }
+
+    /// Klarna approved: the hand-off is over.
+    mutating func completeHandOff() {
+        phase = .taskCompleted
+        handOff = nil
+    }
+
+    /// Records whether the delegate was asked to show the current hand-off's Klarna view.
+    mutating func setViewShown(_ shown: Bool) {
+        handOff?.viewShown = shown
+    }
 
     /// The step whose last request had an uncertain result.
     private(set) var uncertainRel: OperationRel? = nil

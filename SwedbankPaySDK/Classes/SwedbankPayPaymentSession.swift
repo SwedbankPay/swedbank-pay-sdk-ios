@@ -337,13 +337,7 @@ public extension SwedbankPaySDK {
         ///
         /// Does nothing if there isn't an active payment session.
         public func abortPaymentSession() {
-            if klarnaAttempt?.phase == .taskHandedOff {
-                // The Klarna view is up: after preparation the attempt is failed as cancelled, not aborted (ESY-9014)
-                retireKlarnaAttempt(failHandedOffAttempt: true)
-
-                BeaconService.shared.log(type: .sdkMethodInvoked(name: "abortPaymentSession",
-                                                                 succeeded: true,
-                                                                 values: ["instrument": SwedbankPaySDK.PaymentAttemptInstrument.klarna.paymentMethod]))
+            if abortKlarnaHandOff() {
                 return
             }
 
@@ -875,11 +869,7 @@ public extension SwedbankPaySDK {
                 return false
             }
 
-            if klarnaAttempt?.phase == .taskHandedOff {
-                // Klarna returns to the app on the payment URL while its view is up; the Klarna result, not a
-                // re-fetch, drives the session from here
-                BeaconService.shared.log(type: .clientAppCallback(values: ["callbackUrl": url.absoluteString]))
-
+            if handleKlarnaCallbackUrl(url) {
                 return true
             }
 
