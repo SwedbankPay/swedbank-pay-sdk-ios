@@ -95,11 +95,11 @@ public extension SwedbankPaySDK {
         /// Styling the payment menu requires a separate agreement with Swedbank Pay.
         public var paymentMenuStyle: [String: Any]?
 
-        private var initialSessionURL: URL? = nil
-        private var ongoingModel: PaymentOutputModel? = nil
+        var initialSessionURL: URL? = nil // internal: used by the Klarna extension
+        var ongoingModel: PaymentOutputModel? = nil // internal: used by the Klarna extension
         private var sessionIsOngoing: Bool = false
         private var paymentViewSessionIsOngoing: Bool = false
-        private var instrument: SwedbankPaySDK.PaymentAttemptInstrument? = nil
+        var instrument: SwedbankPaySDK.PaymentAttemptInstrument? = nil // internal: used by the Klarna extension
         private var sdkControllerMode: SwedbankPaySDK.SwedbankPayPaymentSessionSDKControllerMode? = nil
         private var hasShownAvailableInstruments: Bool = false
         private var merchantIdentifier: String? = nil
@@ -118,8 +118,8 @@ public extension SwedbankPaySDK {
         /// `internalInconsistencyError`.
         public var klarna: SwedbankPaySDKKlarnaAuthorizing?
 
-        /// The ongoing Klarna attempt, `nil` when there is none.
-        private var klarnaAttempt: KlarnaAttempt? = nil
+        /// The ongoing Klarna attempt, `nil` when there is none (see SwedbankPayPaymentSession+Klarna).
+        var klarnaAttempt: KlarnaAttempt? = nil
 
         private var webViewService = SCAWebViewService()
         private lazy var webViewController = SwedbankPaySCAWebViewController()
@@ -375,7 +375,7 @@ public extension SwedbankPaySDK {
             return !isRecovery && router?.isKlarnaOperation != true
         }
 
-        private func makeRequest(router: EndpointRouter?, originalRouter: EndpointRouter? = nil, operation: OperationOutputModel, originalOperation: OperationOutputModel? = nil) {
+        func makeRequest(router: EndpointRouter?, originalRouter: EndpointRouter? = nil, operation: OperationOutputModel, originalOperation: OperationOutputModel? = nil) {
             // Only attempt to automatically retry this request if no originalOperation is provided (meaning it's not a recovery attempt)
             SwedbankPayAPIEndpointRouter(endpoint: Endpoint(router: router, href: operation.href, method: operation.method),
                                          sessionStartTimestamp: Date()).makeRequest(automaticRetry: Self.automaticRetry(for: router, isRecovery: originalOperation != nil || originalRouter != nil)) { result in
@@ -441,27 +441,17 @@ public extension SwedbankPaySDK {
                 
                 // Do not return a problem, recovery attempt was started instead
                 problem = nil
-            case let (_, sessionURL?) where router?.isKlarnaOperation == true
-                                         && originalOperation == nil
-                                         && !(operation.rel.map { klarnaAttempt?.hasRefollowed($0) ?? false } ?? false):
-                // Uncertain result on a Klarna step: never replay it blindly, re-fetch the session and let the
-                // fresh state decide (the step is followed once more only if it's re-advertised)
+            case let (_, sessionURL?) where isUncertainKlarnaResult(router: router, operation: operation, originalOperation: originalOperation):
+                // Uncertain result on a Klarna step: re-fetch the session and let the fresh state decide
                 klarnaAttempt?.markUncertain(operation.rel)
                 makeRecoveryRequest(sessionURL: sessionURL, router: router, operation: operation)
 
                 problem = nil
             default:
-                if (originalRouter ?? router)?.isKlarnaOperation == true, let sessionURL = initialSessionURL {
-                    // The Klarna attempt ends here; retrying re-fetches the session instead of replaying the request
-                    retireKlarnaAttempt(failHandedOffAttempt: false)
-                    problem = SwedbankPaySDK.PaymentSessionProblem.paymentSessionAPIRequestFailed(error: error, retry: {
-                        self.makeRequest(router: .getPayment, operation: self.sessionOperation(for: sessionURL))
-                    })
-                } else {
-                    problem = SwedbankPaySDK.PaymentSessionProblem.paymentSessionAPIRequestFailed(error: error, retry: {
+                problem = klarnaRequestFailedProblem(error: error, router: originalRouter ?? router)
+                    ?? SwedbankPaySDK.PaymentSessionProblem.paymentSessionAPIRequestFailed(error: error, retry: {
                         self.makeRequest(router: originalRouter ?? router, operation: originalOperation ?? operation) // If this was a recovery attempt (originalRouter and originalOperation is set), the retry block should initiate the original outer and operation instead of the recovery getPayment call
                     })
-                }
             }
             return problem
         }
@@ -505,7 +495,7 @@ public extension SwedbankPaySDK {
             }
         }
 
-        private func sessionOperation(for sessionURL: URL) -> OperationOutputModel {
+        func sessionOperation(for sessionURL: URL) -> OperationOutputModel {
             return OperationOutputModel(rel: .getPayment,
                                         href: sessionURL.absoluteString,
                                         method: "GET",
@@ -580,11 +570,7 @@ public extension SwedbankPaySDK {
                     }
 
                     makeRequest(router: .acknowledgeFailedAttempt, operation: problemOperation)
-
-                    if klarnaAttempt?.phase != .taskHandedOff {
-                        // The server ended the Klarna attempt with a problem
-                        retireKlarnaAttempt(failHandedOffAttempt: false)
-                    }
+                    retireKlarnaAttemptEndedByServer()
                 }
             }
 
@@ -791,7 +777,7 @@ public extension SwedbankPaySDK {
                 notificationUrl = nil
                 hasShownAvailableInstruments = false
                 klarnaAttempt = nil
-
+                
                 return state
             } else if let instrument = self.instrument,
                       instrument != .klarna || klarnaAttempt?.phase == .started, // Klarna expands once per attempt
@@ -802,14 +788,12 @@ public extension SwedbankPaySDK {
 
                 switch operation.rel {
                 case .expandMethod where instrument == .klarna:
-                    // Klarna's first step; the rest of the attempt is driven by klarnaAttempt, not by the instrument
-
-                    klarnaAttempt?.phase = .expanded
-                    self.instrument = nil
-                    followKlarnaStep(operation)
+                    // Klarna's first step; the rest of the attempt is driven by klarnaAttempt
+                    
+                    startKlarnaExpand(operation)
                 case .expandMethod:
                     // The current instrument has an expandMethod operation, run that to move to the next step of the process (startPaymentAttempt)
-
+                    
                     makeRequest(router: .expandMethod(instrument: instrument), operation: operation)
                 case .startPaymentAttempt:
                     // The current instrument has a startPaymentAttempt operation, run that to move to the next step of the process (getPayment, redirectPayer or problem)
@@ -881,176 +865,6 @@ public extension SwedbankPaySDK {
             }
             
             return .undefined
-        }
-
-        /// Ends an ongoing Klarna attempt so it can't drive the session any further. A handed-off Klarna
-        /// view is cancelled; with `failHandedOffAttempt` the attempt is also failed as UserCancelled.
-        ///
-        /// - returns: `true` when fail-payment-attempt was sent; its response then drives the session.
-        @discardableResult
-        private func retireKlarnaAttempt(failHandedOffAttempt: Bool) -> Bool {
-            guard let attempt = klarnaAttempt else {
-                return false
-            }
-
-            if attempt.phase == .taskHandedOff {
-                dismissKlarnaViewIfShown()
-                let authorization = attempt.handOff?.authorization
-                DispatchQueue.main.async {
-                    authorization?.cancel()
-                }
-
-                if failHandedOffAttempt {
-                    failKlarnaAttempt(problemType: .userCancelled, errorCode: nil)
-                    return true
-                }
-            }
-
-            if instrument == .klarna {
-                instrument = nil
-            }
-            klarnaAttempt = nil
-            return false
-        }
-
-        private func performKlarnaStep(_ step: KlarnaStep) {
-            switch step {
-            case .follow(let operation):
-                followKlarnaStep(operation)
-            case .handOff(let accomplishAuthentication, let clientToken):
-                startKlarnaAuthorization(accomplishAuthenticationOperation: accomplishAuthentication, clientToken: clientToken)
-            case .fail(let errorCode):
-                failKlarnaAttempt(problemType: .technicalError, errorCode: errorCode)
-            }
-        }
-
-        /// Follows a Klarna step's operation and records it in the attempt.
-        private func followKlarnaStep(_ operation: OperationOutputModel) {
-            guard let rel = operation.rel, let router = KlarnaAttempt.router(for: rel) else {
-                return
-            }
-            klarnaAttempt?.recordFollowed(rel)
-            makeRequest(router: router, operation: operation)
-        }
-
-        /// Reports a failed or cancelled Klarna attempt with the advertised fail-payment-attempt
-        /// (after preparation, failure is used instead of abort) and clears the attempt.
-        private func failKlarnaAttempt(problemType: FailPaymentAttemptProblemType, errorCode: String?) {
-            let failPaymentAttempt = ongoingModel.flatMap { model in
-                model.paymentSession.methods?
-                    .firstMethod(withName: SwedbankPaySDK.PaymentAttemptInstrument.klarna.paymentMethod)?
-                    .operations?.firstOperation(withRel: .failPaymentAttempt)
-                ?? model.operations?.firstOperation(withRel: .failPaymentAttempt)
-                ?? model.paymentSession.allMethodOperations.firstOperation(withRel: .failPaymentAttempt)
-            }
-
-            instrument = nil
-            klarnaAttempt = nil
-
-            if let failPaymentAttempt {
-                makeRequest(router: .failPaymentAttempt(problemType: problemType, errorCode: errorCode), operation: failPaymentAttempt)
-            } else {
-                // Nowhere legal to report the failure: abort is not allowed after preparation
-                DispatchQueue.main.async {
-                    self.delegate?.sdkProblemOccurred(problem: .paymentSessionEndStateReached)
-
-                    BeaconService.shared.log(type: .sdkCallbackInvoked(name: "sdkProblemOccurred",
-                                                                       succeeded: self.delegate != nil,
-                                                                       values: ["problem": SwedbankPaySDK.PaymentSessionProblem.paymentSessionEndStateReached.rawValue]))
-                }
-            }
-        }
-
-        private func startKlarnaAuthorization(accomplishAuthenticationOperation: OperationOutputModel, clientToken: String) {
-            guard let authorization = klarna else {
-                // The app removed the Klarna add-on after starting the attempt
-                failKlarnaAttempt(problemType: .technicalError, errorCode: "KlarnaNotAvailable")
-                return
-            }
-            let handOffID = UUID()
-
-            klarnaAttempt?.phase = .taskHandedOff
-            klarnaAttempt?.handOff = KlarnaAttempt.HandOff(id: handOffID,
-                                                          authorization: authorization,
-                                                          accomplishAuthentication: accomplishAuthenticationOperation)
-            instrument = nil // the rest of the attempt is driven by klarnaAttempt
-
-            let request = SwedbankPaySDK.KlarnaAuthorizationRequest(clientToken: clientToken, returnURL: orderInfo?.paymentUrl)
-            DispatchQueue.main.async { [weak self] in
-                authorization.authorize(request, show: { viewController in
-                    self?.showKlarnaView(viewController, handOffID: handOffID)
-                }, completion: { result in
-                    self?.klarnaAuthorizationFinished(result, handOffID: handOffID)
-                })
-            }
-        }
-
-        /// The current hand-off, if `handOffID` identifies it.
-        private func currentKlarnaHandOff(_ handOffID: UUID) -> KlarnaAttempt.HandOff? {
-            guard klarnaAttempt?.phase == .taskHandedOff, let handOff = klarnaAttempt?.handOff, handOff.id == handOffID else {
-                return nil
-            }
-            return handOff
-        }
-
-        /// Asks the delegate to show the add-on's Klarna view, once per hand-off and only while it's current.
-        private func showKlarnaView(_ viewController: UIViewController, handOffID: UUID) {
-            guard Thread.isMainThread else {
-                DispatchQueue.main.async { self.showKlarnaView(viewController, handOffID: handOffID) }
-                return
-            }
-            guard let handOff = currentKlarnaHandOff(handOffID), !handOff.viewShown else {
-                return
-            }
-
-            klarnaAttempt?.handOff?.viewShown = true
-            delegate?.showKlarnaViewController(viewController: viewController)
-
-            BeaconService.shared.log(type: .sdkCallbackInvoked(name: "showKlarnaViewController",
-                                                               succeeded: delegate != nil,
-                                                               values: nil))
-        }
-
-        /// Asks the delegate to dismiss the Klarna view, if it was asked to show it for this hand-off.
-        private func dismissKlarnaViewIfShown() {
-            guard klarnaAttempt?.handOff?.viewShown == true else {
-                return
-            }
-            klarnaAttempt?.handOff?.viewShown = false
-
-            DispatchQueue.main.async {
-                self.delegate?.dismissKlarnaViewController()
-
-                BeaconService.shared.log(type: .sdkCallbackInvoked(name: "dismissKlarnaViewController",
-                                                                   succeeded: self.delegate != nil,
-                                                                   values: nil))
-            }
-        }
-
-        private func klarnaAuthorizationFinished(_ result: SwedbankPaySDK.KlarnaAuthorizationResult, handOffID: UUID) {
-            guard Thread.isMainThread else {
-                // The add-on should deliver on main; hop there so a result is handled the same way from any thread
-                DispatchQueue.main.async { self.klarnaAuthorizationFinished(result, handOffID: handOffID) }
-                return
-            }
-            // Act on the first result of the current hand-off only; duplicate or stale callbacks are ignored
-            guard let handOff = currentKlarnaHandOff(handOffID) else {
-                return
-            }
-
-            dismissKlarnaViewIfShown()
-
-            switch result {
-            case .approved:
-                // wallet-sdk task completed: follow the parent accomplish-authentication, bodyless
-                klarnaAttempt?.phase = .taskCompleted
-                klarnaAttempt?.handOff = nil
-                followKlarnaStep(handOff.accomplishAuthentication)
-            case .cancelled:
-                failKlarnaAttempt(problemType: .userCancelled, errorCode: nil)
-            case .failed(let errorCode):
-                failKlarnaAttempt(problemType: .technicalError, errorCode: errorCode)
-            }
         }
 
         internal func handleCallbackUrl(_ url: URL) -> Bool {
