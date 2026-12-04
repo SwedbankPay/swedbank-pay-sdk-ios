@@ -33,18 +33,29 @@ final class KlarnaAttemptTests: XCTestCase {
         XCTAssertEqual(followedRel(step), .createAssessment)
     }
 
-    func testStartedFollowsPrepareAuthentication() throws {
+    func testExpandedFollowsPrepareAuthentication() throws {
         let step = attempt(.expanded).nextStep(in: try model(F.session(root: [F.op("prepare-authentication", next: true)])))
         XCTAssertEqual(followedRel(step), .prepareAuthentication)
     }
 
     func testWalletSdkTaskWithTokenHandsOff() throws {
-        let step = attempt(.expanded).nextStep(in: try model(walletSdkSession(clientToken: "tok")))
-        guard case .handOff(let accomplishAuthentication, let clientToken)? = step else {
-            return XCTFail("expected .handOff, got \(String(describing: step))")
+        for phase in [KlarnaAttempt.Phase.started, .expanded] {
+            let step = attempt(phase).nextStep(in: try model(walletSdkSession(clientToken: "tok")))
+            guard case .handOff(let accomplishAuthentication, let clientToken)? = step else {
+                return XCTFail("\(phase): expected .handOff, got \(String(describing: step))")
+            }
+            XCTAssertEqual(accomplishAuthentication.rel, .accomplishAuthentication, "\(phase)")
+            XCTAssertEqual(clientToken, "tok", "\(phase)")
         }
-        XCTAssertEqual(accomplishAuthentication.rel, .accomplishAuthentication)
-        XCTAssertEqual(clientToken, "tok")
+    }
+
+    func testStartedDoesNotRefollowExpandMethod() throws {
+        var attempt = attempt(.started)
+        attempt.recordFollowed(.expandMethod)
+        attempt.markUncertain(.expandMethod)
+
+        XCTAssertNil(attempt.nextStep(in: try model(F.session(klarnaOps: [F.op("expand-method")]))),
+                     "expand-method is followed once more only after the attempt has expanded")
     }
 
     func testWalletSdkTaskWithEmptyOrMissingTokenFails() throws {

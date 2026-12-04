@@ -375,6 +375,7 @@ public extension SwedbankPaySDK {
             return !isRecovery && router?.isKlarnaOperation != true
         }
 
+        // internal: used by the Klarna extension
         func makeRequest(router: EndpointRouter?, originalRouter: EndpointRouter? = nil, operation: OperationOutputModel, originalOperation: OperationOutputModel? = nil) {
             // Only attempt to automatically retry this request if no originalOperation is provided (meaning it's not a recovery attempt)
             SwedbankPayAPIEndpointRouter(endpoint: Endpoint(router: router, href: operation.href, method: operation.method),
@@ -495,6 +496,7 @@ public extension SwedbankPaySDK {
             }
         }
 
+        // internal: used by the Klarna extension
         func sessionOperation(for sessionURL: URL) -> OperationOutputModel {
             return OperationOutputModel(rel: .getPayment,
                                         href: sessionURL.absoluteString,
@@ -570,7 +572,7 @@ public extension SwedbankPaySDK {
                     }
 
                     makeRequest(router: .acknowledgeFailedAttempt, operation: problemOperation)
-                    retireKlarnaAttemptEndedByServer()
+                    retireKlarnaAttemptOnSessionProblem()
                 }
             }
 

@@ -68,7 +68,7 @@ extension SwedbankPaySDK.SwedbankPayPaymentSession {
     }
 
     /// The session reported a problem: the server ended the attempt, unless Klarna's view is up (its result ends it).
-    func retireKlarnaAttemptEndedByServer() {
+    func retireKlarnaAttemptOnSessionProblem() {
         if klarnaAttempt?.phase != .taskHandedOff {
             retireKlarnaAttempt(failHandedOffAttempt: false)
         }
@@ -98,6 +98,10 @@ extension SwedbankPaySDK.SwedbankPayPaymentSession {
     /// Follows a Klarna step's operation and records it in the attempt.
     private func followKlarnaStep(_ operation: OperationOutputModel) {
         guard let rel = operation.rel, let router = KlarnaAttempt.router(for: rel) else {
+            // KlarnaAttempt.nextStep chose an operation KlarnaAttempt.router(for:) has no request for: a programming
+            // error. End the attempt instead of leaving the payer waiting.
+            assertionFailure("No request for Klarna step \(String(describing: operation.rel))")
+            failKlarnaAttempt(problemType: .technicalError, errorCode: "KlarnaUnknownStep")
             return
         }
         klarnaAttempt?.recordFollowed(rel)
