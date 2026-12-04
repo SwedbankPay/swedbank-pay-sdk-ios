@@ -1,0 +1,142 @@
+import XCTest
+@testable import SwedbankPaySDK
+
+/// The Klarna step decision on its own: which advertised operation a Klarna attempt follows next.
+final class KlarnaAttemptTests: XCTestCase {
+    typealias F = KlarnaSessionFixtures
+
+    private func model(_ json: [String: Any]) throws -> PaymentOutputModel {
+        let data = try JSONSerialization.data(withJSONObject: json)
+        return try JSONDecoder().decode(PaymentOutputModel.self, from: data)
+    }
+
+    private func attempt(_ phase: KlarnaAttempt.Phase) -> KlarnaAttempt {
+        var attempt = KlarnaAttempt()
+        attempt.phase = phase
+        return attempt
+    }
+
+    private func followedRel(_ step: KlarnaStep?, file: StaticString = #filePath, line: UInt = #line) -> OperationRel? {
+        guard case .follow(let operation)? = step else {
+            XCTFail("expected .follow, got \(String(describing: step))", file: file, line: line)
+            return nil
+        }
+        return operation.rel
+    }
+
+    private func walletSdkSession(clientToken: Any?) -> [String: Any] {
+        F.session(root: [F.op("accomplish-authentication", next: true, tasks: [F.walletSdkTask(clientToken: clientToken)])])
+    }
+
+    func testStartedFollowsCreateAssessment() throws {
+        let step = attempt(.started).nextStep(in: try model(F.session(root: [F.op("create-assessment", next: true)])))
+        XCTAssertEqual(followedRel(step), .createAssessment)
+    }
+
+    func testStartedFollowsPrepareAuthentication() throws {
+        let step = attempt(.expanded).nextStep(in: try model(F.session(root: [F.op("prepare-authentication", next: true)])))
+        XCTAssertEqual(followedRel(step), .prepareAuthentication)
+    }
+
+    func testWalletSdkTaskWithTokenHandsOff() throws {
+        let step = attempt(.expanded).nextStep(in: try model(walletSdkSession(clientToken: "tok")))
+        guard case .handOff(let accomplishAuthentication, let clientToken)? = step else {
+            return XCTFail("expected .handOff, got \(String(describing: step))")
+        }
+        XCTAssertEqual(accomplishAuthentication.rel, .accomplishAuthentication)
+        XCTAssertEqual(clientToken, "tok")
+    }
+
+    func testWalletSdkTaskWithEmptyOrMissingTokenFails() throws {
+        for token in ["", nil] as [String?] {
+            let step = attempt(.expanded).nextStep(in: try model(walletSdkSession(clientToken: token)))
+            XCTAssertEqual(step, .fail(errorCode: "KlarnaInvalidClientToken"), String(describing: token))
+        }
+    }
+
+    func testCreateAssessmentWinsOverPrepareAuthentication() throws {
+        let step = attempt(.expanded).nextStep(in: try model(F.session(root: [
+            F.op("prepare-authentication", next: true), F.op("create-assessment", next: true)
+        ])))
+        XCTAssertEqual(followedRel(step), .createAssessment)
+    }
+
+    func testFollowedStepIsNotFollowedAgain() throws {
+        var attempt = attempt(.expanded)
+        attempt.recordFollowed(.createAssessment)
+
+        XCTAssertNil(attempt.nextStep(in: try model(F.session(root: [F.op("create-assessment", next: true)]))))
+    }
+
+    func testUncertainStepIsFollowedOnceMore() throws {
+        let session = try model(F.session(root: [F.op("create-assessment", next: true)]))
+        var attempt = attempt(.expanded)
+        attempt.recordFollowed(.createAssessment)
+        attempt.markUncertain(.createAssessment)
+
+        XCTAssertEqual(followedRel(attempt.nextStep(in: session)), .createAssessment)
+
+        attempt.recordFollowed(.createAssessment)
+        XCTAssertTrue(attempt.hasRefollowed(.createAssessment))
+        XCTAssertNil(attempt.uncertainRel)
+        attempt.markUncertain(.createAssessment)
+        XCTAssertNil(attempt.nextStep(in: session), "a step is followed at most twice")
+    }
+
+    func testExpandedRefollowsExpandMethodOnlyWhenUncertain() throws {
+        let session = try model(F.session(klarnaOps: [F.op("expand-method")]))
+        var attempt = attempt(.expanded)
+        attempt.recordFollowed(.expandMethod)
+
+        XCTAssertNil(attempt.nextStep(in: session))
+
+        attempt.markUncertain(.expandMethod)
+        XCTAssertEqual(followedRel(attempt.nextStep(in: session)), .expandMethod)
+    }
+
+    func testTaskCompletedFollowsCreateAuthorizationThenFinalize() throws {
+        var attempt = attempt(.taskCompleted)
+        attempt.recordFollowed(.accomplishAuthentication)
+
+        let authorization = attempt.nextStep(in: try model(F.session(root: [F.op("create-authorization", next: true)])))
+        XCTAssertEqual(followedRel(authorization), .createAuthorization)
+
+        attempt.recordFollowed(.createAuthorization)
+        let finalize = attempt.nextStep(in: try model(F.session(klarnaOps: [F.op("finalize-payment-attempt", next: true)])))
+        XCTAssertEqual(followedRel(finalize), .finalizePaymentAttempt)
+    }
+
+    func testTaskCompletedRefollowsAccomplishAuthenticationOnlyWhenUncertain() throws {
+        let session = try model(F.session(root: [F.op("accomplish-authentication", next: true)]))
+        var attempt = attempt(.taskCompleted)
+        attempt.recordFollowed(.accomplishAuthentication)
+
+        XCTAssertNil(attempt.nextStep(in: session))
+
+        attempt.markUncertain(.accomplishAuthentication)
+        XCTAssertEqual(followedRel(attempt.nextStep(in: session)), .accomplishAuthentication)
+    }
+
+    func testHandedOffTakesNoStep() throws {
+        let session = try model(F.session(root: [
+            F.op("create-assessment", next: true),
+            F.op("accomplish-authentication", next: true, tasks: [F.walletSdkTask(clientToken: "tok")]),
+            F.op("create-authorization", next: true)
+        ]))
+        XCTAssertNil(attempt(.taskHandedOff).nextStep(in: session))
+    }
+
+    func testRouterMapsEveryKlarnaRel() {
+        guard case .expandMethod(instrument: .klarna)? = KlarnaAttempt.router(for: .expandMethod) else {
+            return XCTFail("expand-method must expand Klarna")
+        }
+        guard case .createAssessment? = KlarnaAttempt.router(for: .createAssessment),
+              case .prepareAuthentication? = KlarnaAttempt.router(for: .prepareAuthentication),
+              case .accomplishAuthentication? = KlarnaAttempt.router(for: .accomplishAuthentication),
+              case .createAuthorization? = KlarnaAttempt.router(for: .createAuthorization),
+              case .finalizePaymentAttempt? = KlarnaAttempt.router(for: .finalizePaymentAttempt) else {
+            return XCTFail("every Klarna step rel must map to its router")
+        }
+        XCTAssertNil(KlarnaAttempt.router(for: .getPayment))
+    }
+}

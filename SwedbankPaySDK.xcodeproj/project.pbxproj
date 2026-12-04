@@ -82,6 +82,7 @@
 		7C04916B9A8C8F44C36DA3A8 /* KlarnaLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A2A6CE21543981E83B33CF /* KlarnaLifecycleTests.swift */; };
 		8F63229F573154F9A208D0F5 /* PaymentSessionTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D76171A0AB51AACBD4EFB41 /* PaymentSessionTestCase.swift */; };
 		9616BC4BA7AE93D21ED57F74 /* KlarnaAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CAB37B3DA7DF10748E67354 /* KlarnaAuthorization.swift */; };
+		A333EEF71B75D068559151FA /* KlarnaAttempt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C393D896A64A1C84B052311 /* KlarnaAttempt.swift */; };
 		A504895123C8A2FD00201DEC /* SwedbankPayWebContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A504895023C8A2FD00201DEC /* SwedbankPayWebContent.swift */; };
 		A515A6E626C4057C001E7F30 /* MerchantBackendRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A59AEEAE2539D46700255A3A /* MerchantBackendRequest.swift */; };
 		A515A6E726C4057C001E7F30 /* Link.swift in Sources */ = {isa = PBXBuildFile; fileRef = A502C37925430D90004FBFCB /* Link.swift */; };
@@ -173,6 +174,7 @@
 		C585AF2F237066EE006C2E16 /* SwedbankPaySDKController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C585AF2A237066EE006C2E16 /* SwedbankPaySDKController.swift */; };
 		CA3B7B4C116001FD8A443570 /* KlarnaAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12BCEE935F9F08D9D3753999 /* KlarnaAuthorization.swift */; };
 		CA9EEDDED353AC81421EEB29 /* KlarnaPaymentViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853C798748016F0EA2E4841B /* KlarnaPaymentViewController.swift */; };
+		D070B2D6D6F39C2AB2786B5F /* KlarnaAttemptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADD28FD5EE066A392282B5E2 /* KlarnaAttemptTests.swift */; };
 		D2DAB03C1729A4978330C92B /* KlarnaRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43692E2B758F1AB271B5AB6D /* KlarnaRecoveryTests.swift */; };
 		D50C9B4D27E36EBB00FCE33D /* VersionReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50C9B4C27E36EBB00FCE33D /* VersionReporter.swift */; };
 		D50CA69B27D23EE000FC6007 /* Operation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50CA69A27D23EE000FC6007 /* Operation.swift */; };
@@ -326,6 +328,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0C393D896A64A1C84B052311 /* KlarnaAttempt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaAttempt.swift; sourceTree = "<group>"; };
 		12BCEE935F9F08D9D3753999 /* KlarnaAuthorization.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaAuthorization.swift; sourceTree = "<group>"; };
 		207E3DC029A12C5D54D404EC /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		31A2A6CE21543981E83B33CF /* KlarnaLifecycleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaLifecycleTests.swift; sourceTree = "<group>"; };
@@ -455,6 +458,7 @@
 		A5DC2CA9251A2DFA0037C7DA /* ViewPaymentOrderInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewPaymentOrderInfo.swift; sourceTree = "<group>"; };
 		A5F3416823FD9293005D65BA /* PaymentOrder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaymentOrder.swift; sourceTree = "<group>"; };
 		A5F7FE05258B9ECD008AA2F7 /* EmptyJsonResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyJsonResponse.swift; sourceTree = "<group>"; };
+		ADD28FD5EE066A392282B5E2 /* KlarnaAttemptTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaAttemptTests.swift; sourceTree = "<group>"; };
 		AFF3F3AE6A6CF87542260C04 /* KlarnaSessionFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaSessionFixtures.swift; sourceTree = "<group>"; };
 		BE0FFA7488511AED0C2F8354 /* KlarnaAddOnTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KlarnaAddOnTests.swift; sourceTree = "<group>"; };
 		C50CF68C237AA3B0003F79DF /* TypeAliases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypeAliases.swift; sourceTree = "<group>"; };
@@ -930,6 +934,7 @@
 			isa = PBXGroup;
 			children = (
 				7CAB37B3DA7DF10748E67354 /* KlarnaAuthorization.swift */,
+				0C393D896A64A1C84B052311 /* KlarnaAttempt.swift */,
 			);
 			name = Klarna;
 			path = Klarna;
@@ -961,6 +966,7 @@
 				43692E2B758F1AB271B5AB6D /* KlarnaRecoveryTests.swift */,
 				31A2A6CE21543981E83B33CF /* KlarnaLifecycleTests.swift */,
 				9E387A28FDFA10A608937493 /* KlarnaAvailabilityTests.swift */,
+				ADD28FD5EE066A392282B5E2 /* KlarnaAttemptTests.swift */,
 			);
 			name = PaymentSession;
 			path = PaymentSession;
@@ -1392,6 +1398,7 @@
 				D5AE5DA027E0D4DA00BE5468 /* ExpandResource.swift in Sources */,
 				C585AF2D237066EE006C2E16 /* SwedbankPaySDKViewModel.swift in Sources */,
 				3C8D996A0880C8A9C50F30C6 /* KlarnaAuthorization.swift in Sources */,
+				A333EEF71B75D068559151FA /* KlarnaAttempt.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1438,6 +1445,7 @@
 				7C04916B9A8C8F44C36DA3A8 /* KlarnaLifecycleTests.swift in Sources */,
 				3235C2DC139A15B09C8FF874 /* KlarnaAvailabilityTests.swift in Sources */,
 				B6E10CA7A9E84CB471D78CDD /* KlarnaAddOnTests.swift in Sources */,
+				D070B2D6D6F39C2AB2786B5F /* KlarnaAttemptTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
