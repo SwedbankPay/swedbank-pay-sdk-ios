@@ -53,8 +53,12 @@ extension SwedbankPaySDK.SwedbankPayPaymentSession {
         switch step {
         case .follow(let operation):
             followKlarnaStep(operation)
-        case .handOff(let accomplishAuthentication, let clientToken):
-            startKlarnaAuthorization(accomplishAuthenticationOperation: accomplishAuthentication, clientToken: clientToken)
+        case .handOff(let accomplishAuthentication, let clientToken, let billingAddress, let shippingAddress):
+            let request = SwedbankPaySDK.KlarnaAuthorizationRequest(clientToken: clientToken,
+                                                                    returnURL: orderInfo?.paymentUrl,
+                                                                    billingAddress: billingAddress,
+                                                                    shippingAddress: shippingAddress)
+            startKlarnaAuthorization(accomplishAuthenticationOperation: accomplishAuthentication, request: request)
         case .fail(let errorCode):
             failKlarnaAttempt(problemType: .technicalError, errorCode: errorCode)
         }
@@ -164,7 +168,8 @@ extension SwedbankPaySDK.SwedbankPayPaymentSession {
         }
     }
 
-    private func startKlarnaAuthorization(accomplishAuthenticationOperation: OperationOutputModel, clientToken: String) {
+    private func startKlarnaAuthorization(accomplishAuthenticationOperation: OperationOutputModel,
+                                          request: SwedbankPaySDK.KlarnaAuthorizationRequest) {
         guard let authorization = klarna else {
             // The app removed the Klarna add-on after starting the attempt
             failKlarnaAttempt(problemType: .technicalError, errorCode: "KlarnaNotAvailable")
@@ -177,7 +182,6 @@ extension SwedbankPaySDK.SwedbankPayPaymentSession {
                                                           accomplishAuthentication: accomplishAuthenticationOperation))
         instrument = nil // the rest of the attempt is driven by klarnaAttempt
 
-        let request = SwedbankPaySDK.KlarnaAuthorizationRequest(clientToken: clientToken, returnURL: orderInfo?.paymentUrl)
         DispatchQueue.main.async { [weak self] in
             authorization.authorize(request, show: { viewController in
                 self?.showKlarnaView(viewController, handOffID: handOffID)

@@ -50,13 +50,19 @@ final class KlarnaRouterTests: XCTestCase {
         }
     }
 
-    func testRequestDescriptionHidesClientToken() {
+    func testRequestDescriptionHidesClientTokenAndAddresses() {
+        let address = SwedbankPaySDK.KlarnaAddress(givenName: "Secret-name", email: "secret@email.se", city: "Secret-city")
         let request = SwedbankPaySDK.KlarnaAuthorizationRequest(clientToken: "secret-token",
-                                                                returnURL: URL(string: "swedbankexample://payment/"))
+                                                                returnURL: URL(string: "swedbankexample://payment/"),
+                                                                billingAddress: address,
+                                                                shippingAddress: address)
         var dumped = ""
         dump(request, to: &dumped)
-        for text in [String(describing: request), String(reflecting: request), dumped] {
-            XCTAssertFalse(text.contains("secret-token"), text)
+        var dumpedAddress = ""
+        dump(address, to: &dumpedAddress)
+        for text in [String(describing: request), String(reflecting: request), dumped,
+                     String(describing: address), String(reflecting: address), dumpedAddress] {
+            XCTAssertFalse(text.lowercased().contains("secret"), text)
             XCTAssertTrue(text.contains("<redacted>"), text)
         }
     }

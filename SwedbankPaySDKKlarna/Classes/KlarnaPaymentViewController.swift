@@ -19,7 +19,7 @@ import KlarnaPayments
 import SwedbankPaySDK
 
 /// Hosts Klarna's payment view for one Klarna step and runs it like the Android SDK: initialize with the
-/// ClientToken → load → authorize (auto-finalize) at once. Reports the first event that ends the step.
+/// ClientToken → load → authorize (auto-finalize, with the payer's addresses if the order has any) at once. Reports the first event that ends the step.
 ///
 /// Never logs the ClientToken or Klarna's authorization token.
 final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventListener {
@@ -132,7 +132,9 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
     }
 
     func klarnaLoaded(paymentView: KlarnaPaymentView) {
-        paymentView.authorize(autoFinalize: true)
+        paymentView.authorize(autoFinalize: true,
+                              jsonData: klarnaAuthorizeJSONData(billingAddress: request.billingAddress,
+                                                                shippingAddress: request.shippingAddress))
     }
 
     func klarnaLoadedPaymentReview(paymentView: KlarnaPaymentView) {}

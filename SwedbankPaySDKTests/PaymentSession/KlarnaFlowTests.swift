@@ -19,11 +19,11 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
         startSession(F.session(klarnaOps: [F.op("expand-method")]))
     }
 
-    private func stubUpToWalletSdkTask(clientToken: Any? = "tok") {
+    private func stubUpToWalletSdkTask(clientToken: Any? = "tok", extra: [String: String] = [:]) {
         stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
         stub("create-assessment", F.session(root: [F.op("prepare-authentication", next: true)]))
         stub("prepare-authentication", F.session(root: [
-            F.op("accomplish-authentication", next: true, tasks: [F.walletSdkTask(clientToken: clientToken)])
+            F.op("accomplish-authentication", next: true, tasks: [F.walletSdkTask(clientToken: clientToken, extra: extra)])
         ]))
     }
 
@@ -129,6 +129,20 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
 
         XCTAssertEqual(fake.receivedRequests.last?.clientToken, "tok")
         XCTAssertEqual(fake.receivedRequests.last?.returnURL, URL(string: "swedbankexample://payment/"))
+    }
+
+    func testRequestCarriesThePayersAddresses() {
+        startKlarnaSession()
+        stubUpToWalletSdkTask(extra: ["BillingCity": "Ankeborg", "ShippingCountryCode": "SE"])
+        stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        fake.autoResult = .approved
+
+        let complete = delegate.expect("complete")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertEqual(fake.receivedRequests.last?.billingAddress, SwedbankPaySDK.KlarnaAddress(city: "Ankeborg"))
+        XCTAssertEqual(fake.receivedRequests.last?.shippingAddress, SwedbankPaySDK.KlarnaAddress(country: "SE"))
     }
 
     func testAbsentStepStopsSequence() {

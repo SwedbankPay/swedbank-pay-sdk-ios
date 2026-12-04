@@ -45,6 +45,40 @@ final class KlarnaAddOnTests: PaymentSessionTestCase {
                        .report(.authorized(approved: false, hasToken: false)))
     }
 
+    private func jsonObject(_ jsonData: String?) throws -> [String: [String: String]] {
+        let data = try XCTUnwrap(jsonData?.data(using: .utf8))
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: [String: String]])
+    }
+
+    func testAuthorizeDataCarriesBothAddressesWithKlarnasKeys() throws {
+        let billing = SwedbankPaySDK.KlarnaAddress(givenName: "Testperson-se", familyName: "Approved",
+                                                   email: "customer@email.se", phone: "+46765260000",
+                                                   streetAddress: "Stårgatan 1", postalCode: "12345",
+                                                   city: "Ankeborg", country: "SE")
+        let shipping = SwedbankPaySDK.KlarnaAddress(city: "Ankeborg", country: "SE")
+
+        let object = try jsonObject(klarnaAuthorizeJSONData(billingAddress: billing, shippingAddress: shipping))
+
+        XCTAssertEqual(object, [
+            "billing_address": [
+                "given_name": "Testperson-se", "family_name": "Approved", "email": "customer@email.se",
+                "phone": "+46765260000", "street_address": "Stårgatan 1", "postal_code": "12345",
+                "city": "Ankeborg", "country": "SE"
+            ],
+            "shipping_address": ["city": "Ankeborg", "country": "SE"]
+        ])
+    }
+
+    func testAuthorizeDataLeavesOutAMissingAddress() throws {
+        let object = try jsonObject(klarnaAuthorizeJSONData(billingAddress: nil,
+                                                            shippingAddress: SwedbankPaySDK.KlarnaAddress(country: "SE")))
+        XCTAssertEqual(object, ["shipping_address": ["country": "SE"]])
+    }
+
+    func testNoAddressesMeansNoAuthorizeData() {
+        XCTAssertNil(klarnaAuthorizeJSONData(billingAddress: nil, shippingAddress: nil))
+    }
+
     func testSessionWithAddOnReportsKlarna() {
         session.klarna = SwedbankPaySDK.KlarnaAuthorization()
         startSession(F.session(klarnaOps: [F.op("expand-method")]))

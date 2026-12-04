@@ -19,9 +19,10 @@ import Foundation
 enum KlarnaStep: Equatable {
     /// Follow this advertised Klarna operation.
     case follow(OperationOutputModel)
-    /// Hand the wallet-sdk task's ClientToken to the Klarna add-on; `accomplishAuthentication` is followed once
-    /// Klarna approves.
-    case handOff(accomplishAuthentication: OperationOutputModel, clientToken: String)
+    /// Hand the wallet-sdk task's ClientToken and the payer's addresses to the Klarna add-on;
+    /// `accomplishAuthentication` is followed once Klarna approves.
+    case handOff(accomplishAuthentication: OperationOutputModel, clientToken: String,
+                 billingAddress: SwedbankPaySDK.KlarnaAddress?, shippingAddress: SwedbankPaySDK.KlarnaAddress?)
     /// End the attempt with fail-payment-attempt (technical error) and this error code.
     case fail(errorCode: String)
 }
@@ -137,10 +138,14 @@ struct KlarnaAttempt {
             if let accomplishAuthentication = operations.firstOperation(withRel: .accomplishAuthentication),
                let walletSdk = accomplishAuthentication.firstTask(withRel: .walletSdk) {
                 // The wallet-sdk task carries the ClientToken for Klarna's view; without one the attempt can't go on
-                guard let clientToken = walletSdk.expects?.value(for: "ClientToken"), !clientToken.isEmpty else {
+                guard let expects = walletSdk.expects,
+                      let clientToken = expects.value(for: "ClientToken"), !clientToken.isEmpty else {
                     return .fail(errorCode: "KlarnaInvalidClientToken")
                 }
-                return .handOff(accomplishAuthentication: accomplishAuthentication, clientToken: clientToken)
+                // When the order has payer addresses, the task also carries them for Klarna to prefill
+                return .handOff(accomplishAuthentication: accomplishAuthentication, clientToken: clientToken,
+                                billingAddress: SwedbankPaySDK.KlarnaAddress(expects: expects, prefix: "Billing"),
+                                shippingAddress: SwedbankPaySDK.KlarnaAddress(expects: expects, prefix: "Shipping"))
             }
         case .taskHandedOff:
             // Waiting for the Klarna add-on's result

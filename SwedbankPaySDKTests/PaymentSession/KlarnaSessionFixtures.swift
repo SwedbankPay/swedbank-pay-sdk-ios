@@ -30,10 +30,14 @@ enum KlarnaSessionFixtures {
         return operation
     }
 
-    static func walletSdkTask(clientToken: Any?) -> [String: Any] {
+    /// `extra`: more string entries, e.g. the payer's `BillingCity`; sorted by name for a stable order.
+    static func walletSdkTask(clientToken: Any?, extra: [String: String] = [:]) -> [String: Any] {
         var expects: [[String: Any]] = []
         if let clientToken {
             expects.append(["name": "ClientToken", "type": "string", "value": clientToken])
+        }
+        for (name, value) in extra.sorted(by: { $0.key < $1.key }) {
+            expects.append(["name": name, "type": "string", "value": value])
         }
         return [
             "rel": "wallet-sdk",

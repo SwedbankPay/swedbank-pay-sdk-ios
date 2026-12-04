@@ -71,8 +71,9 @@ final class KlarnaAttemptTests: XCTestCase {
         return operation.rel
     }
 
-    private func walletSdkSession(clientToken: Any?) -> [String: Any] {
-        F.session(root: [F.op("accomplish-authentication", next: true, tasks: [F.walletSdkTask(clientToken: clientToken)])])
+    private func walletSdkSession(clientToken: Any?, extra: [String: String] = [:]) -> [String: Any] {
+        F.session(root: [F.op("accomplish-authentication", next: true,
+                              tasks: [F.walletSdkTask(clientToken: clientToken, extra: extra)])])
     }
 
     func testStartedFollowsCreateAssessment() throws {
@@ -88,12 +89,43 @@ final class KlarnaAttemptTests: XCTestCase {
     func testWalletSdkTaskWithTokenHandsOff() throws {
         for phase in [KlarnaAttempt.Phase.started, .expanded] {
             let step = attempt(phase).nextStep(in: try model(walletSdkSession(clientToken: "tok")))
-            guard case .handOff(let accomplishAuthentication, let clientToken)? = step else {
+            guard case .handOff(let accomplishAuthentication, let clientToken, let billing, let shipping)? = step else {
                 return XCTFail("\(phase): expected .handOff, got \(String(describing: step))")
             }
             XCTAssertEqual(accomplishAuthentication.rel, .accomplishAuthentication, "\(phase)")
             XCTAssertEqual(clientToken, "tok", "\(phase)")
+            XCTAssertNil(billing, "\(phase): the order has no billing address")
+            XCTAssertNil(shipping, "\(phase): the order has no shipping address")
         }
+    }
+
+    func testWalletSdkTaskHandsOffThePayersAddresses() throws {
+        let extra = [
+            "BillingFirstName": "Testperson-se", "BillingLastName": "Approved", "BillingEmail": "customer@email.se",
+            "BillingMsisdn": "+46765260000", "BillingStreetAddress": "Stårgatan 1", "BillingZipCode": "12345",
+            "BillingCity": "Ankeborg", "BillingCountryCode": "SE",
+            "ShippingCity": "Ankeborg", "ShippingZipCode": "", "ShippingCountryCode": "SE"
+        ]
+        let step = attempt(.expanded).nextStep(in: try model(walletSdkSession(clientToken: "tok", extra: extra)))
+        guard case .handOff(_, _, let billing, let shipping)? = step else {
+            return XCTFail("expected .handOff, got \(String(describing: step))")
+        }
+        XCTAssertEqual(billing, SwedbankPaySDK.KlarnaAddress(givenName: "Testperson-se", familyName: "Approved",
+                                                             email: "customer@email.se", phone: "+46765260000",
+                                                             streetAddress: "Stårgatan 1", postalCode: "12345",
+                                                             city: "Ankeborg", country: "SE"))
+        XCTAssertEqual(shipping, SwedbankPaySDK.KlarnaAddress(city: "Ankeborg", country: "SE"),
+                       "only the fields set on the order; empty ones are left out")
+    }
+
+    func testAddressWithOnlyEmptyFieldsIsLeftOut() throws {
+        let extra = ["BillingFirstName": "", "BillingCity": "", "ShippingCity": "Ankeborg"]
+        let step = attempt(.expanded).nextStep(in: try model(walletSdkSession(clientToken: "tok", extra: extra)))
+        guard case .handOff(_, _, let billing, let shipping)? = step else {
+            return XCTFail("expected .handOff, got \(String(describing: step))")
+        }
+        XCTAssertNil(billing)
+        XCTAssertEqual(shipping, SwedbankPaySDK.KlarnaAddress(city: "Ankeborg"))
     }
 
     func testStartedDoesNotRefollowExpandMethod() throws {
