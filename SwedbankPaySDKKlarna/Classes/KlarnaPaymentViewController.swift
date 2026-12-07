@@ -139,11 +139,6 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
     }
 
     func klarnaLoaded(paymentView: KlarnaPaymentView) {
-        #if DEBUG
-        debugPrint("SwedbankPaySDK: Klarna authorize with " +
-                   klarnaAuthorizeDataSummary(billingAddress: request.billingAddress,
-                                              shippingAddress: request.shippingAddress))
-        #endif
         paymentView.authorize(autoFinalize: true,
                               jsonData: klarnaAuthorizeJSONData(billingAddress: request.billingAddress,
                                                                 shippingAddress: request.shippingAddress))

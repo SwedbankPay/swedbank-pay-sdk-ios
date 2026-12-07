@@ -36,19 +36,6 @@ func klarnaAuthorizeJSONData(billingAddress: SwedbankPaySDK.KlarnaAddress?,
     return String(data: data, encoding: .utf8)
 }
 
-/// Which address fields go to Klarna's `authorize`, by Klarna key, for a debug log — never the values,
-/// e.g. `billing_address: city, country; shipping_address: none`.
-func klarnaAuthorizeDataSummary(billingAddress: SwedbankPaySDK.KlarnaAddress?,
-                                shippingAddress: SwedbankPaySDK.KlarnaAddress?) -> String {
-    func keys(_ address: SwedbankPaySDK.KlarnaAddress?) -> String {
-        guard let address else {
-            return "none"
-        }
-        return klarnaAddressFields(address).keys.sorted().joined(separator: ", ")
-    }
-    return "billing_address: \(keys(billingAddress)); shipping_address: \(keys(shippingAddress))"
-}
-
 /// Klarna Payments' address keys for the fields that are set.
 private func klarnaAddressFields(_ address: SwedbankPaySDK.KlarnaAddress) -> [String: String] {
     let fields: [String: String?] = [
