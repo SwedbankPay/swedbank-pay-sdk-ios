@@ -202,4 +202,24 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
         XCTAssertEqual(fake.authorizeCallCount, 0)
         XCTAssertEqual(posts(), [])
     }
+
+    /// Apple Pay's wallet-sdk task comes under attempt-payload, Klarna's under accomplish-authentication. If a
+    /// session answering a Klarna attempt carries Apple Pay's, it goes to the Apple Pay path, never to Klarna.
+    func testApplePayAttemptPayloadDuringKlarnaAttemptGoesToApplePay() {
+        startKlarnaSession()
+        let applePay: [String: Any] = ["paymentMethod": "ApplePay", "instrument": "ApplePay",
+                                       "operations": [F.op("fail-payment-attempt")]]
+        stub("expand-method", F.session(root: [F.op("attempt-payload", next: true, tasks: [F.walletSdkTask(clientToken: "tok")])],
+                                        extraMethods: [applePay]))
+
+        // No Apple Pay attempt was made, so there is no merchant identifier: the Apple Pay path reports
+        // internalInconsistencyError (the Klarna path would have handed off or reached an end state)
+        let problem = delegate.expect("sdkProblem:internalInconsistencyError")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [problem], timeout: timeout)
+        settle()
+
+        XCTAssertEqual(fake.authorizeCallCount, 0, "Apple Pay's task must not reach Klarna")
+        XCTAssertEqual(posts(), ["expand-method"])
+    }
 }
