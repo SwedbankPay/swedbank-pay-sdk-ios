@@ -156,6 +156,7 @@ final class KlarnaFailureTests: PaymentSessionTestCase {
         XCTAssertEqual(failBody()?["problemType"] as? String, "UserCancelled")
         XCTAssertFalse(posts().contains("abort-payment"))
         XCTAssertEqual(fake.cancelCallCount, 1)
+        XCTAssertEqual(delegate.events.filter { $0 == "dismissKlarna" }.count, 1)
 
         // A late result from the cancelled handler must not continue the attempt
         DispatchQueue.main.async { self.fake.complete(.approved) }

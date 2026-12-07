@@ -16,6 +16,7 @@ final class FakeKlarnaAuthorization: SwedbankPaySDKKlarnaAuthorizing {
     private(set) var authorizeCallCount = 0
     private(set) var cancelCallCount = 0
     private var completions: [(Result) -> Void] = []
+    private var shows: [(UIViewController) -> Void] = []
 
     /// ClientToken of the latest request.
     var receivedClientToken: String? { receivedRequests.last?.clientToken }
@@ -30,6 +31,7 @@ final class FakeKlarnaAuthorization: SwedbankPaySDKKlarnaAuthorizing {
         authorizeCallCount += 1
         receivedRequests.append(request)
         completions.append(completion)
+        shows.append(show)
         if let viewControllerToShow {
             show(viewControllerToShow)
         }
@@ -46,6 +48,12 @@ final class FakeKlarnaAuthorization: SwedbankPaySDKKlarnaAuthorizing {
     /// Delivers `result` through the completion of the `index`th `authorize` call (0-based).
     func complete(attempt index: Int, with result: Result) {
         completions[index](result)
+    }
+
+    /// Asks to show `viewController` through the latest attempt's `show`, e.g. late, after
+    /// `viewControllerToShow = nil` kept `authorize` from showing it.
+    func show(_ viewController: UIViewController = UIViewController()) {
+        shows.last?(viewController)
     }
 
     func cancel() {

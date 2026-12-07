@@ -105,6 +105,7 @@ final class KlarnaLifecycleTests: PaymentSessionTestCase {
 
     private func assertRetiredAsUserCancelled(file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(fake.cancelCallCount, 1, "Klarna view must be cancelled", file: file, line: line)
+        XCTAssertEqual(delegate.events.filter { $0 == "dismissKlarna" }.count, 1, "Klarna view must be dismissed", file: file, line: line)
         XCTAssertEqual(body(ofPost: "fail-payment-attempt")?["problemType"] as? String, "UserCancelled", file: file, line: line)
 
         DispatchQueue.main.async { self.fake.complete(.approved) }
@@ -136,6 +137,23 @@ final class KlarnaLifecycleTests: PaymentSessionTestCase {
         XCTAssertEqual(delegate.events.filter { $0 == "dismissKlarna" }.count, 1)
         XCTAssertEqual(fake.cancelCallCount, 1)
         XCTAssertEqual(delegate.offMainKlarnaCallbacks, 0)
+    }
+
+    func testShowAfterRetiringIsIgnored() {
+        fake.viewControllerToShow = nil // the add-on asks to show its view only later
+        startAndHandOff()
+
+        let problemShown = delegate.expect("sessionProblem")
+        session.makeNativePaymentAttempt(instrument: .swish(msisdn: "46700000000"))
+        wait(for: [problemShown], timeout: timeout)
+        settle()
+
+        DispatchQueue.main.async { self.fake.show() }
+        settle()
+
+        XCTAssertFalse(delegate.events.contains("showKlarna"), "a retired attempt's view must not be shown")
+        XCTAssertFalse(delegate.events.contains("dismissKlarna"), "nothing was shown, so nothing to dismiss")
+        XCTAssertEqual(fake.cancelCallCount, 1)
     }
 
     func testResultDeliveredOffMainIsHandled() {
@@ -176,6 +194,7 @@ final class KlarnaLifecycleTests: PaymentSessionTestCase {
         settle()
 
         XCTAssertEqual(fake.cancelCallCount, 1)
+        XCTAssertEqual(delegate.events.filter { $0 == "dismissKlarna" }.count, 1)
         XCTAssertFalse(posts().contains("fail-payment-attempt"), "the old session is abandoned, not failed")
     }
 
