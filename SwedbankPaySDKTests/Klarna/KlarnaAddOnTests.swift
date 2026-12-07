@@ -79,6 +79,16 @@ final class KlarnaAddOnTests: PaymentSessionTestCase {
         XCTAssertNil(klarnaAuthorizeJSONData(billingAddress: nil, shippingAddress: nil))
     }
 
+    func testAuthorizeDataSummaryListsFieldNamesNotValues() {
+        let billing = SwedbankPaySDK.KlarnaAddress(givenName: "Secret-name", email: "secret@email.se",
+                                                   city: "Secret-city", country: "SE")
+
+        let summary = klarnaAuthorizeDataSummary(billingAddress: billing, shippingAddress: nil)
+
+        XCTAssertEqual(summary, "billing_address: city, country, email, given_name; shipping_address: none")
+        XCTAssertFalse(summary.lowercased().contains("secret"))
+    }
+
     func testSessionWithAddOnReportsKlarna() {
         session.klarna = SwedbankPaySDK.KlarnaAuthorization()
         startSession(F.session(klarnaOps: [F.op("expand-method")]))
