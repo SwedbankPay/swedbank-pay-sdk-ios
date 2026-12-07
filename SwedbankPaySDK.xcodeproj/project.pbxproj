@@ -565,13 +565,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		3F9003BB7289BAD6F58B38CB /* iOS */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = iOS;
-			sourceTree = "<group>";
-		};
 		4517C69E2BFE34DC001687E7 /* Beacon */ = {
 			isa = PBXGroup;
 			children = (
@@ -743,7 +736,6 @@
 		A569C75726D5115400B2237C /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				3F9003BB7289BAD6F58B38CB /* iOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -2077,8 +2069,8 @@
 		692C8053DE13BE6175471BCA /* Build configuration list for PBXNativeTarget "SwedbankPaySDKKlarna" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				CD748917478F1673E884AC93 /* Release */,
 				0E73875760DC2996FD965EE7 /* Debug */,
+				CD748917478F1673E884AC93 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
