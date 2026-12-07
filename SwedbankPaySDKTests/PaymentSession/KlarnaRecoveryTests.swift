@@ -41,6 +41,36 @@ final class KlarnaRecoveryTests: PaymentSessionTestCase {
                                       "GET session", "POST prepare-authentication"])
     }
 
+    /// No HTTP response at all (e.g. the connection dropped) is as uncertain as a 500: re-fetch, don't replay.
+    func testTransportErrorOnKlarnaStepTriggersRecoveryGetNotReplay() {
+        start(recoveryResponses: [F.session(root: [F.op("prepare-authentication", next: true)])])
+        stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
+        MockURLProtocol.stubError(url: F.url("create-assessment"))
+        stub("prepare-authentication", F.session())
+
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        settle(1.5)
+
+        XCTAssertEqual(requestLog(), ["GET session", "POST expand-method", "POST create-assessment",
+                                      "GET session", "POST prepare-authentication"])
+    }
+
+    func testSecondTransportErrorReportsProblem() {
+        start(recoveryResponses: [accomplishSession])
+        stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
+        stub("create-assessment", F.session(root: [F.op("prepare-authentication", next: true)]))
+        stub("prepare-authentication", accomplishSession)
+        MockURLProtocol.stubError(url: F.url("accomplish-authentication"))
+
+        let failed = delegate.expect("sdkProblem:paymentSessionAPIRequestFailed")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [failed], timeout: timeout)
+        settle()
+
+        XCTAssertEqual(posts().filter { $0 == "accomplish-authentication" }.count, 2, "followed once more after the re-fetch, then given up")
+        XCTAssertEqual(fake.authorizeCallCount, 1, "the Klarna view must not be shown again")
+    }
+
     func testReAdvertisedParentAccomplishIsFollowedOnceMore() {
         start(recoveryResponses: [accomplishSession])
         stub("expand-method", F.session(root: [F.op("create-assessment", next: true)]))
