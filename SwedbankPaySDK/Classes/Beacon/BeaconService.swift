@@ -15,33 +15,38 @@
 
 import Foundation
 
+/// Sends the SDK's event-logging beacons. Used from the main queue and from URLSession's queues, so all state is
+/// accessed on `queue`; requests are started outside it, as a failed one may report back at once.
 class BeaconService {
     static let shared = BeaconService()
 
-    var href: String? = nil
+    private let queue = DispatchQueue(label: "BeaconService")
 
+    private var _href: String?
+    var href: String? {
+        get { queue.sync { _href } }
+        set { queue.sync { _href = newValue } }
+    }
+
+    /// Beacons waiting to be sent: new ones, and ones whose request failed (re-sent on the next log).
     private var beacons: [Beacon] = []
 
     func clear() {
-        beacons = []
+        queue.sync { beacons = [] }
     }
 
     func log(type: BeaconType) {
-        beacons.append(Beacon(actionType: type, created: Date()))
+        let (href, pending): (String?, [Beacon]) = queue.sync {
+            beacons.append(Beacon(actionType: type, created: Date()))
+            let pending = beacons
+            beacons = []
+            return (_href, pending)
+        }
 
-        var noFailures = false
-
-        while !beacons.isEmpty, !noFailures {
-            if let beacon = beacons.popLast() {
-                BeaconEndpointRouter(href: href, beacon: beacon).makeRequest { result in
-                    switch result {
-                    case .success(()): 
-                        break
-                    case .failure(_):
-                        self.beacons.append(beacon)
-
-                        noFailures = true
-                    }
+        for beacon in pending.reversed() {
+            BeaconEndpointRouter(href: href, beacon: beacon).makeRequest { result in
+                if case .failure = result {
+                    self.queue.sync { self.beacons.append(beacon) }
                 }
             }
         }
