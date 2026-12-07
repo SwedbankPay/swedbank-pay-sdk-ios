@@ -22,6 +22,10 @@ import SwedbankPaySDK
 /// ClientToken → load → authorize (auto-finalize, with the payer's addresses if the order has any) at once. Reports the first event that ends the step.
 ///
 /// Never logs the ClientToken or Klarna's authorization token.
+///
+/// Klarna calls its listener on the main thread (its view is main-actor isolated), but the protocol isn't marked so.
+/// In the Swift 6 language mode the conformance needs `@preconcurrency`; in the Swift 5 mode the SDK builds in,
+/// that attribute only adds a warning, so it's left out for now.
 final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventListener {
     private static let category = "klarna"
 

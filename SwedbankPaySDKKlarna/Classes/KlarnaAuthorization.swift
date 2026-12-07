@@ -29,11 +29,15 @@ public extension SwedbankPaySDK {
     ///
     /// Showing Klarna's view sets Klarna Mobile SDK's process-wide logging level to `.error` (Klarna's default),
     /// which also applies to any Klarna views your app shows itself.
-    final class KlarnaAuthorization: SwedbankPaySDKKlarnaAuthorizing {
+    ///
+    /// Main-actor isolated: the session calls it on the main queue (see `SwedbankPaySDKKlarnaAuthorizing`).
+    /// It can be created anywhere.
+    @MainActor
+    final class KlarnaAuthorization: @preconcurrency SwedbankPaySDKKlarnaAuthorizing {
         private var current: KlarnaPaymentViewController?
         private var completion: ((SwedbankPaySDK.KlarnaAuthorizationResult) -> Void)?
 
-        public init() {}
+        nonisolated public init() {}
 
         public func authorize(_ request: SwedbankPaySDK.KlarnaAuthorizationRequest,
                               show: @escaping (UIViewController) -> Void,
