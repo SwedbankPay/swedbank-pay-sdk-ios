@@ -23,6 +23,10 @@ If you are not using the Merchant Backend API for backend communication,
 you only need to use the `SwedbankPaySDK` component. Otherwise, you
 should add both components to your project.
 
+To offer Klarna in the native payment session, also add the optional
+`SwedbankPaySDKKlarna` component. It brings in Klarna's Mobile SDK; see
+[Klarna](#klarna) below.
+
 ### Swift Package Manager
 
 The SDK is available through the Swift Package Manager. This is the simplest
@@ -32,7 +36,8 @@ Follow the instructions [here][xcode-swiftpm] to add a SwiftPM dependency.
 Use
 `https://github.com/SwedbankPay/swedbank-pay-sdk-ios.git`
 as the repository URL. Select either only the `SwedbankPaySDK` library or both
-libraries depending on your use-case.
+libraries depending on your use-case, and `SwedbankPaySDKKlarna` if you offer
+Klarna.
 
 ### CocoaPods
 
@@ -48,6 +53,9 @@ pod 'SwedbankPaySDK', '~> 5.0'
 ```ruby
 pod 'SwedbankPaySDKMerchantBackend', '~> 5.0'
 ```
+```ruby
+pod 'SwedbankPaySDKKlarna', '~> 5.0'
+```
 
 ## Usage
 
@@ -56,6 +64,47 @@ Please refer to the [Developer Portal][dev-portal-sdk] for usage instructions.
 To explore a working app using the SDK, see the [Example Project][example-app].
 
 To import API-documentation to Xcode, to browse types and functions inside the Documentation window, double click one of the `.doccarchive`s in the Documentation folder. Choose `SwedbankPaySDK+MerchantDocumentation` for the full set, and the other if you are not using the BackendMerchant.
+
+## Klarna
+
+The native payment session (`SwedbankPaySDK.SwedbankPayPaymentSession`) offers
+Klarna only when the `SwedbankPaySDKKlarna` component is set up. Without it,
+Klarna is not reported as an available instrument.
+
+1. Set the Klarna add-on on the session before fetching the payment session:
+
+    ```swift
+    import SwedbankPaySDKKlarna
+
+    session.klarna = SwedbankPaySDK.KlarnaAuthorization()
+    ```
+
+    Use one instance per session.
+
+2. Implement `showKlarnaViewController(viewController:)` and
+`dismissKlarnaViewController()` in your `SwedbankPaySDKPaymentSessionDelegate`.
+Present the view controller modally, full screen, and dismiss it when asked.
+Both methods have empty default implementations, so without them the payer
+never sees Klarna.
+
+3. Add Klarna's URL schemes to your app's `Info.plist`, so Klarna can open its
+own app:
+
+    ```xml
+    <key>LSApplicationQueriesSchemes</key>
+    <array>
+        <string>klarna</string>
+        <string>klarnaconsent</string>
+    </array>
+    ```
+
+4. Klarna returns to your app on the payment order's `paymentUrl`. Pass it to
+`SwedbankPaySDK.open(url:)`, as you already do for other payment methods that
+leave the app.
+
+The payer starts Klarna with
+`session.makeNativePaymentAttempt(instrument: .klarna)`; the SDK then shows
+Klarna's view, runs Klarna's authorization and completes the payment.
 
 ## Walkthrough / integration into an existing app
 

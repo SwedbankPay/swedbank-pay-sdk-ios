@@ -20,12 +20,17 @@ import SwedbankPaySDK
 public extension SwedbankPaySDK {
     /// Runs the Klarna step of a native payment session with Klarna's payment view.
     ///
-    /// Set an instance on the session to offer Klarna, and implement the session delegate's
-    /// `showKlarnaViewController(viewController:)` and `dismissKlarnaViewController()`:
+    /// Set an instance on the session before fetching the payment session to offer Klarna:
     /// ```
     /// session.klarna = SwedbankPaySDK.KlarnaAuthorization()
     /// ```
-    /// Use one instance per session.
+    /// Use one instance per session. Your app also needs to:
+    /// - implement the session delegate's `showKlarnaViewController(viewController:)` (present it modally,
+    ///   full screen) and `dismissKlarnaViewController()`; the default implementations do nothing, so without
+    ///   them the payer never sees Klarna;
+    /// - list `klarna` and `klarnaconsent` under `LSApplicationQueriesSchemes` in its Info.plist, so Klarna can
+    ///   open its own app;
+    /// - pass the payment order's `paymentUrl` to `SwedbankPaySDK.open(url:)`: Klarna returns to the app on it.
     ///
     /// Showing Klarna's view sets Klarna Mobile SDK's process-wide logging level to `.error` (Klarna's default),
     /// which also applies to any Klarna views your app shows itself.
