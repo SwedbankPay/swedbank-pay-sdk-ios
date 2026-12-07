@@ -124,6 +124,20 @@ final class KlarnaFailureTests: PaymentSessionTestCase {
         XCTAssertFalse(posts().contains("abort-payment"))
     }
 
+    func testClearingKlarnaBeforeHandOffFailsWithKlarnaNotAvailable() {
+        startAndStubUpToTask()
+
+        let problemShown = delegate.expect("sessionProblem")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        session.klarna = nil // the app removes the add-on while the attempt's first requests run
+        wait(for: [problemShown], timeout: timeout)
+
+        XCTAssertEqual(failBody()?["problemType"] as? String, "TechnicalError")
+        XCTAssertEqual(failBody()?["errorCode"] as? String, "KlarnaNotAvailable")
+        XCTAssertEqual(fake.authorizeCallCount, 0)
+        XCTAssertFalse(delegate.events.contains("showKlarna"))
+    }
+
     func testDuplicateHandlerResultIsIgnored() {
         startAndStubUpToTask()
         stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))

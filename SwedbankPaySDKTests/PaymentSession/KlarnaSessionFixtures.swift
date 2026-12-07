@@ -57,22 +57,27 @@ enum KlarnaSessionFixtures {
         ]
     }
 
+    /// `paymentUrl`: the order's payment URL, `nil` for an order without one.
+    /// `extraMethods`: more payment methods after Swish and Klarna, e.g. ApplePay.
     static func session(root: [[String: Any]] = [],
                         klarnaOps: [[String: Any]] = [],
+                        extraMethods: [[String: Any]] = [],
                         problem: [String: Any]? = nil,
-                        instrumentMode: String? = nil) -> [String: Any] {
+                        instrumentMode: String? = nil,
+                        paymentUrl: String? = "swedbankexample://payment/") -> [String: Any] {
+        var urls: [String: Any] = [
+            "completeUrl": completeUrl,
+            "cancelUrl": cancelUrl,
+            "hostUrls": ["https://example.com"]
+        ]
+        if let paymentUrl { urls["paymentUrl"] = paymentUrl }
         var paymentSession: [String: Any] = [
             "culture": "sv-SE",
             "methods": [
                 ["paymentMethod": "Swish", "instrument": "Swish", "prefills": [], "operations": []],
                 ["paymentMethod": "Klarna", "instrument": "Klarna", "amount": 500, "operations": klarnaOps]
-            ],
-            "urls": [
-                "completeUrl": completeUrl,
-                "cancelUrl": cancelUrl,
-                "paymentUrl": "swedbankexample://payment/",
-                "hostUrls": ["https://example.com"]
-            ]
+            ] + extraMethods,
+            "urls": urls
         ]
         if let instrumentMode { paymentSession["instrumentModePaymentMethod"] = instrumentMode }
         var json: [String: Any] = [

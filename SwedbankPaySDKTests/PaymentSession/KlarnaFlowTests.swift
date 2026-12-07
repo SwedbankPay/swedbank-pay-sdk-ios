@@ -131,6 +131,20 @@ final class KlarnaFlowTests: PaymentSessionTestCase {
         XCTAssertEqual(fake.receivedRequests.last?.returnURL, URL(string: "swedbankexample://payment/"))
     }
 
+    func testOrderWithoutPaymentUrlHandsOffWithoutReturnURL() {
+        startSession(F.session(klarnaOps: [F.op("expand-method")], paymentUrl: nil))
+        stubUpToWalletSdkTask()
+        stub("accomplish-authentication", F.session(root: [F.redirectPayer(to: F.completeUrl)]))
+        fake.autoResult = .approved
+
+        let complete = delegate.expect("complete")
+        session.makeNativePaymentAttempt(instrument: .klarna)
+        wait(for: [complete], timeout: timeout)
+
+        XCTAssertEqual(fake.authorizeCallCount, 1)
+        XCTAssertNil(fake.receivedRequests.last?.returnURL, "no payment URL on the order: the add-on gets none")
+    }
+
     func testRequestCarriesThePayersAddresses() {
         startKlarnaSession()
         stubUpToWalletSdkTask(extra: ["BillingCity": "Ankeborg", "ShippingCountryCode": "SE"])
