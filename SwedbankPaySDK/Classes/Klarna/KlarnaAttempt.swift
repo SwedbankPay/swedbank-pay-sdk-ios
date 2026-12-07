@@ -169,6 +169,8 @@ struct KlarnaAttempt {
     }
 
     /// The request for a Klarna step's operation.
+    ///
+    /// Keep in step with `EndpointRouter.isKlarnaOperation` below: a new Klarna step goes into both.
     static func router(for rel: OperationRel) -> EndpointRouter? {
         switch rel {
         case .expandMethod:             return .expandMethod(instrument: .klarna)
@@ -178,6 +180,27 @@ struct KlarnaAttempt {
         case .createAuthorization:      return .createAuthorization
         case .finalizePaymentAttempt:   return .finalizePaymentAttempt
         default:                        return nil
+        }
+    }
+}
+
+extension EndpointRouter {
+    /// Operations in the Klarna sequence. These are never replayed automatically after an
+    /// uncertain result; the session is re-fetched instead (ESY-9014).
+    ///
+    /// The same steps as `KlarnaAttempt.router(for:)` above, except finalize-payment-attempt: the backend team
+    /// confirmed (2026-12-02) that it may be called more than once and doesn't affect the transaction, so it is
+    /// retried like an ordinary request.
+    var isKlarnaOperation: Bool {
+        switch self {
+        case .expandMethod(instrument: .klarna),
+             .createAssessment,
+             .prepareAuthentication,
+             .accomplishAuthentication,
+             .createAuthorization:
+            return true
+        default:
+            return false
         }
     }
 }
