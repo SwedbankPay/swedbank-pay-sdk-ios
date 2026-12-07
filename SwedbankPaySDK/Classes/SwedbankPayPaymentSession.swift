@@ -64,8 +64,12 @@ public protocol SwedbankPaySDKPaymentSessionDelegate: AnyObject {
 }
 
 public extension SwedbankPaySDKPaymentSessionDelegate {
-    /// Default: does nothing. Implement it when using the `SwedbankPaySDKKlarna` add-on.
-    func showKlarnaViewController(viewController: UIViewController) {}
+    /// Default: prints a warning and shows nothing. Implement it when using the `SwedbankPaySDKKlarna` add-on.
+    func showKlarnaViewController(viewController: UIViewController) {
+        // Only called when `SwedbankPayPaymentSession.klarna` is set, so reaching this is a missing implementation
+        print("SwedbankPaySDK: SwedbankPayPaymentSession.klarna is set, but the delegate doesn't implement " +
+              "showKlarnaViewController(viewController:): the payer won't see Klarna.")
+    }
 
     /// Default: does nothing. Implement it when using the `SwedbankPaySDKKlarna` add-on.
     func dismissKlarnaViewController() {}
@@ -113,9 +117,10 @@ public extension SwedbankPaySDK {
 
         /// Runs the Klarna step, provided by the optional `SwedbankPaySDKKlarna` add-on.
         ///
-        /// Set it before fetching the session. When it's `nil`, Klarna is not reported as an available
-        /// instrument and `makeNativePaymentAttempt(instrument: .klarna)` is an
-        /// `internalInconsistencyError`.
+        /// Set it before fetching the session, and implement the delegate's
+        /// `showKlarnaViewController(viewController:)` and `dismissKlarnaViewController()`. When it's `nil`,
+        /// Klarna is not reported as an available instrument and `makeNativePaymentAttempt(instrument: .klarna)`
+        /// is an `internalInconsistencyError`.
         public var klarna: SwedbankPaySDKKlarnaAuthorizing?
 
         /// The ongoing Klarna attempt, `nil` when there is none (see SwedbankPayPaymentSession+Klarna).
