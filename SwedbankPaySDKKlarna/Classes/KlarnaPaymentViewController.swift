@@ -19,7 +19,10 @@ import KlarnaPayments
 import SwedbankPaySDK
 
 /// Hosts Klarna's payment view for one Klarna step and runs it like the Android SDK: initialize with the
-/// ClientToken → load → authorize (auto-finalize, with the payer's addresses if the order has any) at once. Reports the first event that ends the step.
+/// ClientToken → authorize (auto-finalize, with the payer's addresses if the order has any) at once. Reports the first event that ends the step.
+///
+/// `load` is not called, so Klarna's inline widget is never shown: the payer goes straight to Klarna's own window
+/// (agreed with the Android SDK, 2026-12-10). The payment view still has to be in the view hierarchy for `authorize`.
 ///
 /// Never logs the ClientToken or Klarna's authorization token.
 ///
@@ -82,8 +85,8 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
         paymentView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scrollView)
         scrollView.addSubview(paymentView)
-        // Klarna's hook for a view inside a scroll view: it adjusts the scroll view's insets for the keyboard. Klarna's
-        // inline view has no input fields today (the payer acts in Klarna's own window), so this guards against changes.
+        // Klarna's hook for a view inside a scroll view: it adjusts the scroll view's insets for the keyboard. Nothing
+        // is rendered inline (no load, see above) and the payer acts in Klarna's own window, so this guards against changes.
         paymentView.parentScrollView = scrollView
 
         // Klarna loads for a moment and then covers this screen with its own window; show that something is happening.
@@ -135,14 +138,13 @@ final class KlarnaPaymentViewController: UIViewController, KlarnaPaymentEventLis
     // MARK: - KlarnaPaymentEventListener
 
     func klarnaInitialized(paymentView: KlarnaPaymentView) {
-        paymentView.load()
-    }
-
-    func klarnaLoaded(paymentView: KlarnaPaymentView) {
+        // Straight to authorize, without load: no inline widget (see the class comment)
         paymentView.authorize(autoFinalize: true,
                               jsonData: klarnaAuthorizeJSONData(billingAddress: request.billingAddress,
                                                                 shippingAddress: request.shippingAddress))
     }
+
+    func klarnaLoaded(paymentView: KlarnaPaymentView) {}
 
     func klarnaLoadedPaymentReview(paymentView: KlarnaPaymentView) {}
 
