@@ -20,9 +20,9 @@ extension SwedbankPaySDK {
     /// Keep track of current version and build user agent string
     public struct VersionReporter {
         
-        /// This number must match git's release-tag, pre-releases should be marked with "-alpha"
+        /// This number must match git's release-tag, including a pre-release suffix such as "-rc.1"
         /// It can't be read from info.plist since SPM does not have those.
-        public static var currentVersion = "5.0.4-alpha"
+        public static var currentVersion = "5.0.4-rc.1"
         
         /// User agent reports version and platform
         public static var userAgent: String = {
