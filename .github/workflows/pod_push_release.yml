@@ -1,35 +1,42 @@
 name: Push to Podspecs Repo
 
-on: 
+on:
   release:
     types: [published]
 
 jobs:
   build:
-
     runs-on: macos-latest
-    
+
     env:
       RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
 
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
       - name: Install CocoaPods
         run: gem install cocoapods
+
       - name: Lint Core
         run: pod lib lint SwedbankPaySDK.podspec
+
       - name: Lint MB
         run: pod lib lint --include-podspecs=SwedbankPaySDK.podspec SwedbankPaySDKMerchantBackend.podspec
+
       - name: Lint Klarna
         run: pod lib lint --include-podspecs=SwedbankPaySDK.podspec SwedbankPaySDKKlarna.podspec
+
       - name: Push Core
         run: pod trunk push --synchronous SwedbankPaySDK.podspec
         env:
           COCOAPODS_TRUNK_TOKEN: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
+
       - name: Push MB
         run: pod trunk push --synchronous SwedbankPaySDKMerchantBackend.podspec
         env:
           COCOAPODS_TRUNK_TOKEN: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
+
       - name: Push Klarna
         run: pod trunk push --synchronous SwedbankPaySDKKlarna.podspec
         env:
