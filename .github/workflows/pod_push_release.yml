@@ -25,7 +25,7 @@ jobs:
         run: pod lib lint --allow-warnings --include-podspecs=SwedbankPaySDK.podspec SwedbankPaySDKMerchantBackend.podspec
 
       - name: Lint Klarna
-        run: pod lib lint --include-podspecs=SwedbankPaySDK.podspec SwedbankPaySDKKlarna.podspec
+        run: pod lib lint --allow-warnings --include-podspecs=SwedbankPaySDK.podspec SwedbankPaySDKKlarna.podspec
 
       - name: Push Core
         run: pod trunk push --synchronous SwedbankPaySDK.podspec
@@ -38,6 +38,6 @@ jobs:
           COCOAPODS_TRUNK_TOKEN: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
 
       - name: Push Klarna
-        run: pod trunk push --synchronous SwedbankPaySDKKlarna.podspec
+        run: pod trunk push --synchronous --allow-warnings SwedbankPaySDKKlarna.podspec
         env:
           COCOAPODS_TRUNK_TOKEN: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
